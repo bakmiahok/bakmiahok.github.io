@@ -273,10 +273,9 @@ function cekStruk(){
 function ownerHome(){
   kasirHome('owner');
   $('kres').innerHTML='<div class="card"><h2>Cek porsi gratis (Loyverse)</h2><div id="gb">...</div></div><div class="card"><h2>Hari ini</h2><div id="rk">...</div></div>'+
-   '<div class="card"><h2>Saldo awal / koreksi</h2><div class="muted">Saldo awal = pindahan kupon lama dari WA. Koreksi boleh minus.</div>'+
-   '<label>No HP (harus sudah terdaftar)</label><input id="ohp" type="tel">'+
-   '<label>Jenis</label><select id="ojenis"><option value="SALDO_AWAL">Saldo awal (kupon lama)</option><option value="KOREKSI">Koreksi (+/-)</option></select>'+
-   '<label>Jumlah kupon</label><input id="okupon" type="number"><label>Catatan (wajib)</label><input id="ocat" placeholder="mis. screenshot WA 12/12">'+
+   '<div class="card"><h2>Benerin jumlah kupon</h2><div class="muted">Ketik jumlah kupon yang SEHARUSNYA. Sistem otomatis tambah/kurangi selisihnya.</div>'+
+   '<label>No HP (harus sudah terdaftar)</label><input id="ohp" type="tel" inputmode="numeric">'+
+   '<label>Jumlah kupon seharusnya</label><input id="okupon" type="number" inputmode="numeric" min="0"><label>Alasan (wajib)</label><input id="ocat" placeholder="mis. salah input struk 12-34281">'+
    '<button onclick="oSaldo()">Simpan</button></div>'+
    '<div class="card"><h2>Batalkan transaksi</h2><div class="muted">ID ada di riwayat customer (mis. T2612131230001). Struk yang dibatalkan bisa diinput ulang.</div>'+
    '<label>ID transaksi</label><input id="oid"><label>Alasan (wajib)</label><input id="oalasan"><button onclick="oBatal()">Batalkan</button></div>'+
@@ -290,9 +289,17 @@ function ownerHome(){
   });
 }
 function oSaldo(){
-  var hp=$('ohp').value,n=$('okupon').value,j=$('ojenis').value,c=$('ocat').value;
-  if(!confirm(j+' '+n+' kupon untuk '+hp+'?')) return;
-  call('apiOwnerSaldo',[PIN,hp,n,j,c],function(r){toast('Tersimpan. Saldo '+r.nama+' sekarang '+r.saldo);$('okupon').value='';$('ocat').value='';});
+  var hp=$('ohp').value,t=$('okupon').value,c=$('ocat').value.trim();
+  if(digits(hp).length<9){toast('Isi nomor HP');return;}
+  if(t===''||isNaN(+t)||+t<0||+t%1){toast('Isi jumlah kupon (angka 0 atau lebih)');return;}
+  if(!c){toast('Alasan wajib diisi');return;}
+  call('apiKasirCari',[PIN,hp],function(p){
+    if(!p.ada){toast('Customer belum terdaftar');return;}
+    var d=+t-p.saldo;
+    if(!d){toast('Kupon '+p.nama+' sudah '+p.saldo+', tidak ada perubahan');return;}
+    if(!confirm(p.nama+': kupon '+p.saldo+' jadi '+t+' ('+(d>0?'+':'')+d+'). Simpan?')) return;
+    call('apiOwnerSaldo',[PIN,hp,d,'KOREKSI',c],function(r){toast('Tersimpan. Kupon '+r.nama+' sekarang '+r.saldo);$('okupon').value='';$('ocat').value='';});
+  });
 }
 function oBatal(){
   var id=$('oid').value.trim(),a=$('oalasan').value.trim(); if(!id) return;
