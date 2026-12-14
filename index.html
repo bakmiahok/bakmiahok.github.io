@@ -53,12 +53,12 @@ function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';cl
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
 var SELF=location.origin+location.pathname;
-function call(fn,args,cb){
-  busy(true);
+function call(fn,args,cb,quiet){
+  if(!quiet) busy(true);
   fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:fn,args:args})})
     .then(function(r){return r.json();})
-    .then(function(res){busy(false);if(res&&res.error){toast(res.error,6000);}else cb(res);})
-    .catch(function(e){busy(false);toast('Gagal terhubung, cek internet lalu coba lagi.',6000);});
+    .then(function(res){if(!quiet)busy(false);if(res&&res.error){if(!quiet)toast(res.error,6000);}else cb(res);})
+    .catch(function(e){if(!quiet){busy(false);toast('Gagal terhubung, cek internet lalu coba lagi.',6000);}});
 }
 function digits(s){return String(s||'').replace(/[^0-9]/g,'');}
 
@@ -101,11 +101,37 @@ function custTampil(r){
   if(r.porsiBisa>0) h+='<div class="warn good">Bisa ditukar '+r.porsiBisa+' porsi gratis 🎉</div>';
   else h+='<div class="muted">Kurang '+(r.kuponPerPorsi-r.saldo)+' kupon lagi untuk 1 porsi gratis</div>';
   if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus tanggal '+esc(r.hangusTgl)+'</div>';
-  h+='</div><div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. Struk dari kedatangan yang sama boleh digabung.</div>'+
+  h+='</div>'+cTukarHtml(r)+'<div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. Struk dari kedatangan yang sama boleh digabung.</div>'+
    '<div id="cstruks"></div><button class="sec small" onclick="cAddStruk()">+ Tambah struk lain</button>'+
-   '<button class="ok" onclick="cKirim()">Tambah Kupon</button><div id="chasil"></div></div>'+
-   '<div class="card"><b>Tukar kupon:</b> saat bayar, sebutkan nomor HP ini ke kasir.</div>'+skHtml();
+   '<button class="ok" onclick="cKirim()">Tambah Kupon</button><div id="chasil"></div></div>'+skHtml();
   $('res').innerHTML=h; cAddStruk();
+  clearTimeout(window._cpoll); if(r.minta) window._cpoll=setTimeout(cPoll,15000);
+}
+function cTukarHtml(r){
+  if(r.minta) return '<div class="card center" style="border:3px solid #1e7d32"><h2>🎁 Permintaan tukar terkirim</h2>'+
+    '<div class="big" style="font-size:30px">'+r.minta.porsi+' porsi gratis</div><div><b>'+esc(r.nama)+'</b> • '+esc(r.hp)+'</div>'+
+    '<div class="warn good">Tunjukkan layar ini ke kasir saat pesan.<br>'+r.minta.kupon+' kupon dipotong setelah kasir approve.<br>Berlaku sampai jam '+esc(r.minta.sampai)+'.</div>'+
+    '<button class="sec small" onclick="cBatalMinta()">Batalkan permintaan</button></div>';
+  if(r.porsiBisa>0){
+    var o='';for(var i=1;i<=Math.min(5,r.porsiBisa);i++) o+='<option value="'+i+'">'+i+' porsi ('+(i*r.kuponPerPorsi)+' kupon)</option>';
+    return '<div class="card"><h2>🎁 Tukar kupon</h2><div class="muted">Pencet tombol ini saat mau pesan di kasir. Kupon dipotong setelah kasir memberikan porsi gratisnya.</div>'+
+      '<label>Jumlah porsi gratis</label><select id="cporsi">'+o+'</select><button class="ok" onclick="cMintaTukar()">Tukar kupon sekarang</button></div>';
+  }
+  return '';
+}
+function cMintaTukar(){
+  var n=+$('cporsi').value; if(!confirm('Tukar '+n+' porsi gratis sekarang? Tunjukkan layar ke kasir setelah ini.')) return;
+  call('apiMintaTukar',[$('hp').value,n],function(r){custTampil(r);window.scrollTo({top:0,behavior:'smooth'});});
+}
+function cBatalMinta(){
+  if(!confirm('Batalkan permintaan tukar?')) return;
+  call('apiBatalMinta',[$('hp').value],function(r){toast('Permintaan dibatalkan');custTampil(r);});
+}
+function cPoll(){
+  call('apiCek',[$('hp').value],function(r){
+    if(r.minta) window._cpoll=setTimeout(cPoll,15000);
+    else {custTampil(r);toast('Permintaan tukar sudah diproses kasir ✔',6000);}
+  },true);
 }
 function cAddStruk(){
   var d=document.createElement('div'); d.className='row';
@@ -161,14 +187,49 @@ function doLogin(){
   var p=$('pin').value.trim(); if(!p) return;
   call('apiLogin',[p],function(r){PIN=p;ME=r;sessionStorage.setItem('ahok_pin',p);kasirHome();});
 }
-function logout(){sessionStorage.removeItem('ahok_pin');PIN='';ME=null;kasirLogin();}
+function logout(){sessionStorage.removeItem('ahok_pin');PIN='';ME=null;clearTimeout(window._kpoll);kasirLogin();}
+var ANTRI_KEY='',ANTRI_SEEN={};
+function kPoll(){
+  clearTimeout(window._kpoll); if(!PIN) return;
+  call('apiKasirAntrian',[PIN],function(r){
+    var l=r.list||[],key=l.map(function(x){return x.id;}).join(','),baru=false;
+    l.forEach(function(x){if(!ANTRI_SEEN[x.id]){ANTRI_SEEN[x.id]=1;baru=true;}});
+    if(baru) bunyi();
+    if(key!==ANTRI_KEY&&$('antri')){ANTRI_KEY=key;$('antri').innerHTML=l.map(function(x){
+      return '<div class="card" style="border:3px solid #e0a800;background:#fffbea"><h2 style="margin-top:0">🎁 Tukar kupon: '+esc(x.nama)+'</h2>'+
+        '<div>'+esc(x.hp)+' • <b>'+x.porsi+' porsi gratis</b> ('+x.kupon+' kupon) • jam '+esc(x.jam)+'</div>'+
+        '<div class="muted">Di Loyverse pasang diskon <b>Loyalty Program</b> '+x.porsi+'x, bayar, lalu ketik no. struknya dan Approve.</div>'+
+        '<label>No. struk Loyverse</label><input id="an_'+x.id+'" type="tel" inputmode="numeric" placeholder="12-34281" oninput="fmtNo(this)">'+
+        '<div class="row"><button class="ok" onclick="kApprove(\''+x.id+'\')">✔ Approve</button><button class="sec" onclick="kTolak(\''+x.id+'\')">Tolak</button></div></div>';
+    }).join('');}
+    window._kpoll=setTimeout(kPoll,15000);
+  },true);
+}
+function bunyi(){try{var a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.value=.2;o.start();setTimeout(function(){o.stop();a.close();},400);}catch(e){}
+  if(navigator.vibrate)navigator.vibrate(300);}
+function kApprove(id){
+  var no=$('an_'+id).value.trim(); if(!no){toast('Isi nomor struk Loyverse dulu');return;}
+  call('apiKasirApprove',[PIN,id,no],function(r){
+    kasirHome(); tampilCust(r); hasilTukar(r);
+  });
+}
+function kTolak(id){
+  if(!confirm('Tolak permintaan tukar ini? Kupon customer tidak dipotong.')) return;
+  call('apiKasirTolak',[PIN,id],function(){toast('Permintaan ditolak');ANTRI_KEY='';kPoll();});
+}
+function hasilTukar(r){
+  $('hasil').innerHTML='<div class="card good"><b>Tukar berhasil ✔</b><br>Struk #'+esc(r.hasil.no)+': '+r.hasil.porsi+' porsi gratis, −'+r.hasil.pakai+' kupon'+(r.hasil.dapat?' (+'+r.hasil.dapat+' kupon dari struk ini)':'')+
+    '<pre id="wa">'+esc(r.pesan)+'</pre><button class="small sec" onclick="copyWa()">Salin pesan WA</button></div>';
+  $('hasil').scrollIntoView({behavior:'smooth'});
+}
 function kasirHome(tab){
   tab=tab||'cust'; function c(t){return t===tab?'':' class="sec"';}
   var tabs='<div class="tabs"><button'+c('cust')+' onclick="kasirHome()">Customer</button><button'+c('struk')+' onclick="cekStrukForm()">Cek struk</button>'+
     (ME.peran==='OWNER'?'<button'+c('owner')+' onclick="ownerHome()">Owner</button>':'')+'<button class="sec" onclick="logout()">Keluar</button></div>';
   $('app').innerHTML='<h1>Kasir '+esc(INFO.toko)+'</h1><div class="muted">Login: '+esc(ME.nama)+' ('+ME.peran+')</div>'+tabs+
    (tab==='cust'?'<div class="card"><label>Nomor HP customer</label><div class="row"><input id="khp" type="tel" inputmode="numeric" placeholder="08..." onkeydown="if(event.key===\'Enter\')cari()">'+
-   '</div><button onclick="cari()">Cari</button></div>':'')+'<div id="kres"></div>';
+   '</div><button onclick="cari()">Cari</button></div>':'')+'<div id="antri"></div><div id="kres"></div>';
+  ANTRI_KEY=''; kPoll();
   if(tab==='cust') $('khp').focus();
 }
 function cari(hp){
@@ -241,10 +302,7 @@ function simpan(konfirmasi){
 function tukar(){
   var no=$('tno').value.trim(); if(!no){toast('Isi nomor struk');return;}
   call('apiKasirTukarStruk',[PIN,CUR.hp,no],function(r){
-    tampilCust(r);
-    $('hasil').innerHTML='<div class="card good"><b>Tukar berhasil ✔</b><br>Struk #'+esc(r.hasil.no)+': '+r.hasil.porsi+' porsi gratis, −'+r.hasil.pakai+' kupon'+(r.hasil.dapat?' (+'+r.hasil.dapat+' kupon dari struk ini)':'')+
-      '<pre id="wa">'+esc(r.pesan)+'</pre><button class="small sec" onclick="copyWa()">Salin pesan WA</button></div>';
-    $('hasil').scrollIntoView({behavior:'smooth'});
+    tampilCust(r); hasilTukar(r); ANTRI_KEY=''; kPoll();
   });
 }
 function copyWa(){var t=$('wa').textContent;if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast('Disalin');});}
