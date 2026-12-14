@@ -85,7 +85,7 @@ function custCek(){
        '<label>Nama</label><input id="nama" autocomplete="name">'+
        '<label>Tanggal lahir (untuk promo ultah, 1 porsi gratis)</label><input id="lahir" type="date">'+
        '<button class="ok" onclick="custDaftar()">Daftar</button></div>'+skHtml();
-    } else { localStorage.setItem('ahok_hp',$('hp').value); custTampil(r,r.minta?'tukar':'saldo'); }
+    } else { localStorage.setItem('ahok_hp',$('hp').value); custTampil(r,r.minta?'tukar':r.klaim?'tambah':'saldo'); }
   });
 }
 function custDaftar(){
@@ -105,6 +105,7 @@ function custTampil(r,tab){
   if(CTAB==='saldo'){
     h+='<div class="card center"><div>Halo, <b>'+esc(r.nama)+'</b></div><div class="muted">'+esc(r.hp)+'</div>'+
      '<div class="big">'+r.saldo+'</div><div>kupon</div><div class="emoji">'+(r.emoji||'')+'</div>';
+    if(r.bisaKlaim) h+='<div class="warn">Punya kupon lama dari WA? <button class="small ok" onclick="custTampil(_CR,\'tambah\')">Pindahkan</button></div>';
     if(r.minta) h+='<div class="warn good">Ada permintaan tukar menunggu kasir. <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Lihat</button></div>';
     else if(r.porsiBisa>0) h+='<div class="warn good">Bisa ditukar '+r.porsiBisa+' porsi gratis 🎉 <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Tukar</button></div>';
     else h+='<div class="muted">Kurang '+(r.kuponPerPorsi-r.saldo)+' kupon lagi untuk 1 porsi gratis</div>';
@@ -113,14 +114,25 @@ function custTampil(r,tab){
   } else if(CTAB==='tambah'){
     h+=mini+'<div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. Struk dari kedatangan yang sama boleh digabung.</div>'+
      '<div id="cstruks"></div><button class="sec small" onclick="cAddStruk()">+ Tambah struk lain</button>'+
-     '<button class="ok" onclick="cKirim()">Tambah Kupon</button><div id="chasil"></div></div>';
+     '<button class="ok" onclick="cKirim()">Tambah Kupon</button><div id="chasil"></div></div>'+cKlaimHtml(r);
   } else if(CTAB==='tukar'){
     h+=(r.minta?'':mini)+(cTukarHtml(r)||'<div class="card"><h2>🎁 Tukar kupon</h2><div class="muted">Kupon belum cukup. Kurang <b>'+(r.kuponPerPorsi-r.saldo)+'</b> kupon lagi untuk 1 porsi gratis ('+r.kuponPerPorsi+' kupon = 1 porsi).</div></div>');
   } else {
     h+=skHtml().replace('<details>','<details open>');
   }
   $('res').innerHTML=h; if(CTAB==='tambah') cAddStruk();
-  clearTimeout(window._cpoll); if(r.minta) window._cpoll=setTimeout(cPoll,15000);
+  clearTimeout(window._cpoll); if(r.minta||r.klaim) window._cpoll=setTimeout(cPoll,15000);
+}
+function cKlaimHtml(r){
+  if(r.klaim) return '<div class="card center" style="border:3px solid #1e5aa8"><h2>📲 Kupon lama: menunggu kasir</h2><div class="big" style="font-size:30px">'+r.klaim.kupon+' kupon</div>'+
+    '<div class="warn">Tunjukkan chat WA terakhir (jumlah kupon) ke kasir untuk dicek. Berlaku sampai jam '+esc(r.klaim.sampai)+'.</div></div>';
+  if(r.bisaKlaim) return '<div class="card"><h2>📲 Punya kupon lama dari WA?</h2><div class="muted">Ketik jumlah kupon terakhir di chat WA Bakmi Ahok. Kasir akan cek lalu approve. Hanya bisa sekali.</div>'+
+    '<label>Jumlah kupon lama</label><input id="cklaim" type="number" inputmode="numeric" min="1" placeholder="mis. 7"><button class="ok" onclick="cKlaim()">Kirim ke kasir</button></div>';
+  return '';
+}
+function cKlaim(){
+  var n=+$('cklaim').value; if(!(n>0)){toast('Isi jumlah kupon lama');return;}
+  call('apiMintaKlaim',[$('hp').value,n],function(r){custTampil(r);toast('Terkirim. Tunjukkan chat WA ke kasir.',6000);});
 }
 function cTukarHtml(r){
   if(r.minta) return '<div class="card center" style="border:3px solid #1e7d32"><h2>🎁 Permintaan tukar terkirim</h2>'+
@@ -143,8 +155,8 @@ function cBatalMinta(){
 }
 function cPoll(){
   call('apiCek',[$('hp').value],function(r){
-    if(r.minta) window._cpoll=setTimeout(cPoll,15000);
-    else {custTampil(r,'saldo');toast('Permintaan tukar sudah diproses kasir ✔',6000);}
+    if(r.minta||r.klaim) window._cpoll=setTimeout(cPoll,15000);
+    else {custTampil(r,'saldo');toast('Permintaan sudah diproses kasir ✔',6000);}
   },true);
 }
 function cAddStruk(){
@@ -210,6 +222,11 @@ function kPoll(){
     l.forEach(function(x){if(!ANTRI_SEEN[x.id]){ANTRI_SEEN[x.id]=1;baru=true;}});
     if(baru) bunyi();
     if(key!==ANTRI_KEY&&$('antri')){ANTRI_KEY=key;$('antri').innerHTML=l.map(function(x){
+      if(x.jenis==='KLAIM') return '<div class="card" style="border:3px solid #1e5aa8;background:#eef4ff"><h2 style="margin-top:0">📲 Kupon lama: '+esc(x.nama)+'</h2>'+
+        '<div>'+esc(x.hp)+' • minta <b>'+x.kupon+' kupon</b> • jam '+esc(x.jam)+'</div>'+
+        '<div class="muted">Cek chat WA terakhir customer ini. Kalau angkanya beda, ubah dulu sebelum Approve.</div>'+
+        '<label>Jumlah kupon lama yang benar</label><input id="kk_'+x.id+'" type="number" inputmode="numeric" value="'+x.kupon+'">'+
+        '<div class="row"><button class="ok" onclick="kApproveKlaim(\''+x.id+'\')">✔ Approve</button><button class="sec" onclick="kTolak(\''+x.id+'\')">Tolak</button></div></div>';
       return '<div class="card" style="border:3px solid #e0a800;background:#fffbea"><h2 style="margin-top:0">🎁 Tukar kupon: '+esc(x.nama)+'</h2>'+
         '<div>'+esc(x.hp)+' • <b>'+x.porsi+' porsi gratis</b> ('+x.kupon+' kupon) • jam '+esc(x.jam)+'</div>'+
         '<div class="muted">Di Loyverse pasang diskon <b>Loyalty Program</b> '+x.porsi+'x, bayar, lalu ketik no. struknya dan Approve.</div>'+
@@ -227,8 +244,16 @@ function kApprove(id){
     kasirHome(); tampilCust(r); hasilTukar(r);
   });
 }
+function kApproveKlaim(id){
+  var n=$('kk_'+id).value; if(n===''||+n<0){toast('Isi jumlah kupon');return;}
+  if(!confirm('Masukkan '+n+' kupon lama?')) return;
+  call('apiKasirApproveKlaim',[PIN,id,+n],function(r){
+    kasirHome(); tampilCust(r);
+    $('hasil').innerHTML='<div class="card good"><b>Kupon lama masuk ✔</b> (+'+n+')<pre id="wa">'+esc(r.pesan)+'</pre><button class="small sec" onclick="copyWa()">Salin pesan WA</button></div>';
+  });
+}
 function kTolak(id){
-  if(!confirm('Tolak permintaan tukar ini? Kupon customer tidak dipotong.')) return;
+  if(!confirm('Tolak permintaan ini?')) return;
   call('apiKasirTolak',[PIN,id],function(){toast('Permintaan ditolak');ANTRI_KEY='';kPoll();});
 }
 function hasilTukar(r){
