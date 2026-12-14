@@ -229,8 +229,9 @@ function kPoll(){
         '<div class="row"><button class="ok" onclick="kApproveKlaim(\''+x.id+'\')">✔ Approve</button><button class="sec" onclick="kTolak(\''+x.id+'\')">Tolak</button></div></div>';
       return '<div class="card" style="border:3px solid #e0a800;background:#fffbea"><h2 style="margin-top:0">🎁 Tukar kupon: '+esc(x.nama)+'</h2>'+
         '<div>'+esc(x.hp)+' • <b>'+x.porsi+' porsi gratis</b> ('+x.kupon+' kupon) • jam '+esc(x.jam)+'</div>'+
-        '<div class="muted">Di Loyverse pasang diskon <b>Loyalty Program</b> '+x.porsi+'x, bayar, lalu ketik no. struknya dan Approve.</div>'+
-        '<label>No. struk Loyverse</label><input id="an_'+x.id+'" type="tel" inputmode="numeric" placeholder="12-34281" oninput="fmtNo(this)">'+
+        '<div class="muted">Di Loyverse pasang diskon <b>Loyalty Program</b> '+x.porsi+'x dan selesaikan pembayaran, lalu tekan Approve. Struknya dicari otomatis.</div>'+
+        '<label>No. struk Loyverse (boleh kosong)</label><input id="an_'+x.id+'" type="tel" inputmode="numeric" placeholder="otomatis" oninput="fmtNo(this)">'+
+        '<div id="pl_'+x.id+'"></div>'+
         '<div class="row"><button class="ok" onclick="kApprove(\''+x.id+'\')">✔ Approve</button><button class="sec" onclick="kTolak(\''+x.id+'\')">Tolak</button></div></div>';
     }).join('');}
     window._kpoll=setTimeout(kPoll,15000);
@@ -238,9 +239,14 @@ function kPoll(){
 }
 function bunyi(){try{var a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.value=.2;o.start();setTimeout(function(){o.stop();a.close();},400);}catch(e){}
   if(navigator.vibrate)navigator.vibrate(300);}
-function kApprove(id){
-  var no=$('an_'+id).value.trim(); if(!no){toast('Isi nomor struk Loyverse dulu');return;}
+function kApprove(id,pilihNo){
+  var no=pilihNo||$('an_'+id).value.trim();
   call('apiKasirApprove',[PIN,id,no],function(r){
+    if(r.pilih){
+      $('pl_'+id).innerHTML='<div class="muted" style="margin-top:8px"><b>Ada '+r.pilih.length+' struk cocok.</b> Pilih struk milik customer ini:</div>'+
+        r.pilih.map(function(c){return '<button class="sec" style="display:block;width:100%;margin-top:6px" onclick="kApprove(\''+id+'\',\''+c.no+'\')">#'+esc(c.no)+' • jam '+esc(c.jam)+' • Rp'+Number(c.total).toLocaleString('id-ID')+'</button>';}).join('');
+      return;
+    }
     kasirHome(); tampilCust(r); hasilTukar(r);
   });
 }
