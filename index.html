@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b7';
+var BUILD='b8';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -321,19 +321,19 @@ function tampilCust(r){
     return;
   }
   CUR=r;
-  var h='<div class="card"><div class="row"><div><b style="font-size:19px">'+esc(r.nama)+'</b><div class="muted">'+esc(r.hp)+(r.lahir?' • ulang tahun '+esc(tglIndo(r.lahir)):'')+'</div></div>'+
+  var h='<div class="card"><div class="row"><div><b style="font-size:19px">'+esc(r.nama)+'</b><div class="muted">'+esc(r.hp)+'</div>'+(r.lahir?'<div class="muted">Tanggal lahir : '+esc(tglIndo(r.lahir))+'</div>':'')+'</div>'+
    '<div class="center"><div class="big" style="font-size:36px;margin:0">'+r.saldo+'</div><div class="muted">kupon</div></div></div>'+
    '<div class="emoji">'+(r.emoji||'-')+'</div>';
   if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus '+esc(r.hangusTgl)+'</div>';
   if(r.ultah&&r.ultah.bisa) h+='<div class="warn good">🎂 Bulan ulang tahun! Bisa promo 1 porsi gratis. <button class="small ok" onclick="ultah()">Pakai promo ultah</button></div>';
-  h+='</div>'; if(!r.adaSaldoAwal) h+='<div class="card"><h2>Saldo kupon lama (dari WA)</h2><div class="muted">Isi sekali saja, sesuai chat WA terakhir customer.</div><div class="row"><input id="sakupon" type="number" placeholder="Jumlah"><input id="sacat" placeholder="Catatan, mis. WA 10/12"></div><button class="sec" onclick="isiSaldoLama()">Simpan saldo lama</button></div>';
+  h+='</div><button class="sec" onclick="var m=$(\'manual\');m.style.display=m.style.display?\'\':\'none\';">✏️ Input manual (Grab/GoFood, customer tanpa HP)</button><div id="manual" style="display:none">'; if(!r.adaSaldoAwal) h+='<div class="card"><h2>Saldo kupon lama (dari WA)</h2><div class="muted">Isi sekali saja, sesuai chat WA terakhir customer.</div><div class="row"><input id="sakupon" type="number" placeholder="Jumlah"><input id="sacat" placeholder="Catatan, mis. WA 10/12"></div><button class="sec" onclick="isiSaldoLama()">Simpan saldo lama</button></div>';
   h+='<div class="card"><h2>🎁 Tukar kupon (porsi gratis)</h2><div class="muted">1) Cek saldo cukup ('+r.kuponPerPorsi+' kupon/porsi). 2) Di Loyverse pasang diskon <b>Loyalty Program</b>, lalu bayar. 3) Ketik nomor struknya di sini. Kupon dipotong sesuai diskon di struk, dan kupon dari struk itu ikut masuk.</div>'+
    '<label>No. struk Loyverse</label><input id="tno" type="tel" inputmode="numeric" placeholder="12-34281" oninput="fmtNo(this)">'+
    '<button class="ok" onclick="tukar()">Cek & Tukar</button></div>';
   h+='<div class="card"><h2>Tambah kupon (tanpa tukar)</h2><div class="muted">Grab/GoFood: isi total makanan SEBELUM ongkir.</div>'+
    '<div id="struks"></div><button class="sec small" onclick="addStruk()">+ Tambah struk (kedatangan yang sama)</button>'+
    '<input id="porsi" type="hidden" value="0"><div id="preview" class="warn"></div><label>Catatan (opsional)</label><input id="kcat" placeholder="mis. GrabFood">'+
-   '<button class="ok" onclick="simpan()">Simpan</button></div><div id="hasil"></div>';
+   '<button class="ok" onclick="simpan()">Simpan</button></div></div><div id="hasil"></div>';
   h+='<div class="card"><h2>Riwayat terakhir</h2>'+riwayat(r.riwayat)+'</div>';
   $('kres').innerHTML=h; addStruk(); preview();
 }
