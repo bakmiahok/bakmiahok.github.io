@@ -98,7 +98,7 @@ function custDaftar(){
   var nama=$('nama').value.trim(); if(nama.length<2){toast('Isi nama');return;}
   if(!$('lahir').value && !confirm('Tanggal lahir kosong, promo ultah tidak bisa dipakai. Lanjut?')) return;
   call('apiDaftar',[$('hp').value,nama,$('lahir').value],function(r){
-    localStorage.setItem('ahok_hp',$('hp').value); toast('Berhasil terdaftar!'); custTampil(r);
+    localStorage.setItem('ahok_hp',$('hp').value); toast('Berhasil terdaftar!'); window._CR=r; onbLama(r);
   });
 }
 var CTAB='saldo';
@@ -128,6 +128,26 @@ function custTampil(r,tab){
   }
   $('res').innerHTML=h; if(CTAB==='tambah') cAddStruk();
   clearTimeout(window._cpoll); if(r.minta||r.klaim) window._cpoll=setTimeout(cPoll,15000);
+}
+function onbLama(r){
+  if(r.bisaKlaim===false){custTampil(r,'saldo');return;}
+  $('res').innerHTML='<div class="card center"><h2>Halo, '+esc(r.nama)+' 👋</h2><div style="font-size:17px;margin:10px 0">Apakah sudah punya <b>kupon lama</b> dari WA Bakmi Ahok?</div>'+
+    '<button class="ok" onclick="onbSudah()">Sudah punya</button><button class="sec" onclick="custTampil(_CR,\'saldo\')">Belum punya</button></div>';
+}
+function onbSudah(){
+  $('res').innerHTML='<div class="card"><h2>📲 Kupon lama</h2><div class="muted">Berapa jumlah kupon terakhir kamu di chat WA Bakmi Ahok?</div>'+
+    '<label>Jumlah kupon terakhir</label><input id="cklaim" type="number" inputmode="numeric" min="1" placeholder="mis. 7">'+
+    '<button class="ok" onclick="onbKirim()">Kirim</button><button class="sec" onclick="onbLama(_CR)">Kembali</button></div>';
+  $('cklaim').focus();
+}
+function onbKirim(){
+  var n=+$('cklaim').value; if(!(n>0)){toast('Isi jumlah kupon lama');return;}
+  call('apiMintaKlaim',[$('hp').value,n],function(r){
+    window._CR=r;
+    $('res').innerHTML='<div class="card center"><h2>Terima kasih 🙏</h2><div class="big" style="font-size:30px">'+n+' kupon</div>'+
+      '<div class="warn good">Kasir akan segera mengupdate kupon kamu.<br>Kalau sedang di toko, tunjukkan chat WA terakhir ke kasir.</div>'+
+      '<button class="ok" onclick="custTampil(_CR,\'saldo\')">Lanjut</button></div>';
+  });
 }
 function cKlaimHtml(r){
   if(r.klaim) return '<div class="card center" style="border:3px solid #1e5aa8"><h2>📲 Kupon lama: menunggu kasir</h2><div class="big" style="font-size:30px">'+r.klaim.kupon+' kupon</div>'+
