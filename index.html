@@ -183,16 +183,18 @@ function tampilCust(r){
     return;
   }
   CUR=r;
-  var h='<div class="card"><div class="row"><div><b style="font-size:19px">'+esc(r.nama)+'</b><div class="muted">'+esc(r.hp)+(r.lahir?' • lahir '+esc(r.lahir):'')+'</div></div>'+
+  var h='<div class="card"><div class="row"><div><b style="font-size:19px">'+esc(r.nama)+'</b><div class="muted">'+esc(r.hp)+(r.lahir?' • ulang tahun '+esc(tglIndo(r.lahir)):'')+'</div></div>'+
    '<div class="center"><div class="big" style="font-size:36px;margin:0">'+r.saldo+'</div><div class="muted">kupon</div></div></div>'+
    '<div class="emoji">'+(r.emoji||'-')+'</div>';
   if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus '+esc(r.hangusTgl)+'</div>';
   if(r.ultah&&r.ultah.bisa) h+='<div class="warn good">🎂 Bulan ulang tahun! Bisa promo 1 porsi gratis. <button class="small ok" onclick="ultah()">Pakai promo ultah</button></div>';
   h+='</div>'; if(!r.adaSaldoAwal) h+='<div class="card"><h2>Saldo kupon lama (dari WA)</h2><div class="muted">Isi sekali saja, sesuai chat WA terakhir customer.</div><div class="row"><input id="sakupon" type="number" placeholder="Jumlah"><input id="sacat" placeholder="Catatan, mis. WA 10/12"></div><button class="sec" onclick="isiSaldoLama()">Simpan saldo lama</button></div>';
-  h+='<div class="card"><h2>Transaksi</h2><div class="muted">Grab/GoFood: isi total makanan SEBELUM ongkir. Kalau tukar kupon, isi total SETELAH potongan.</div>'+
+  h+='<div class="card"><h2>🎁 Tukar kupon (porsi gratis)</h2><div class="muted">1) Cek saldo cukup ('+r.kuponPerPorsi+' kupon/porsi). 2) Di Loyverse pasang diskon <b>Loyalty Program</b>, lalu bayar. 3) Ketik nomor struknya di sini. Kupon dipotong sesuai diskon di struk, dan kupon dari struk itu ikut masuk.</div>'+
+   '<label>No. struk Loyverse</label><input id="tno" type="tel" inputmode="numeric" placeholder="12-34281" oninput="fmtNo(this)">'+
+   '<button class="ok" onclick="tukar()">Cek & Tukar</button></div>';
+  h+='<div class="card"><h2>Tambah kupon (tanpa tukar)</h2><div class="muted">Grab/GoFood: isi total makanan SEBELUM ongkir.</div>'+
    '<div id="struks"></div><button class="sec small" onclick="addStruk()">+ Tambah struk (kedatangan yang sama)</button>'+
-   '<label>Tukar porsi gratis</label><div class="row"><button class="sec" onclick="setPorsi(-1)">−</button><input id="porsi" value="0" readonly class="center"><button class="sec" onclick="setPorsi(1)">+</button></div>'+
-   '<div id="preview" class="warn"></div><label>Catatan (opsional)</label><input id="kcat" placeholder="mis. GrabFood">'+
+   '<input id="porsi" type="hidden" value="0"><div id="preview" class="warn"></div><label>Catatan (opsional)</label><input id="kcat" placeholder="mis. GrabFood">'+
    '<button class="ok" onclick="simpan()">Simpan</button></div><div id="hasil"></div>';
   h+='<div class="card"><h2>Riwayat terakhir</h2>'+riwayat(r.riwayat)+'</div>';
   $('kres').innerHTML=h; addStruk(); preview();
@@ -236,7 +238,17 @@ function simpan(konfirmasi){
     $('hasil').scrollIntoView({behavior:'smooth'});
   });
 }
+function tukar(){
+  var no=$('tno').value.trim(); if(!no){toast('Isi nomor struk');return;}
+  call('apiKasirTukarStruk',[PIN,CUR.hp,no],function(r){
+    tampilCust(r);
+    $('hasil').innerHTML='<div class="card good"><b>Tukar berhasil ✔</b><br>Struk #'+esc(r.hasil.no)+': '+r.hasil.porsi+' porsi gratis, −'+r.hasil.pakai+' kupon'+(r.hasil.dapat?' (+'+r.hasil.dapat+' kupon dari struk ini)':'')+
+      '<pre id="wa">'+esc(r.pesan)+'</pre><button class="small sec" onclick="copyWa()">Salin pesan WA</button></div>';
+    $('hasil').scrollIntoView({behavior:'smooth'});
+  });
+}
 function copyWa(){var t=$('wa').textContent;if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast('Disalin');});}
+function tglIndo(d){var m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return d;return (+m[3])+' '+['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m[2]-1]+' '+m[1];}
 function ultah(){
   var no=prompt('Nomor struk promo ultah (boleh kosong):','');
   if(no===null) return;
@@ -260,7 +272,7 @@ function cekStruk(){
 /* ============ OWNER ============ */
 function ownerHome(){
   kasirHome('owner');
-  $('kres').innerHTML='<div class="card"><h2>Hari ini</h2><div id="rk">...</div></div>'+
+  $('kres').innerHTML='<div class="card"><h2>Cek porsi gratis (Loyverse)</h2><div id="gb">...</div></div><div class="card"><h2>Hari ini</h2><div id="rk">...</div></div>'+
    '<div class="card"><h2>Saldo awal / koreksi</h2><div class="muted">Saldo awal = pindahan kupon lama dari WA. Koreksi boleh minus.</div>'+
    '<label>No HP (harus sudah terdaftar)</label><input id="ohp" type="tel">'+
    '<label>Jenis</label><select id="ojenis"><option value="SALDO_AWAL">Saldo awal (kupon lama)</option><option value="KOREKSI">Koreksi (+/-)</option></select>'+
@@ -271,6 +283,9 @@ function ownerHome(){
    '<div class="card"><h2>Poster QR</h2><div class="muted">Link halaman customer:</div><pre>'+esc(INFO.url)+'</pre>'+
    '<a href="'+esc(INFO.url)+'?p=poster" target="_blank" rel="noopener"><button class="sec">Buka poster QR untuk dicetak</button></a></div>';
   call('apiOwnerRingkasan',[PIN],function(r){
+    var gb=r.gratisBelum||[];
+    $('gb').innerHTML=gb.length?'<div class="warn err"><b>'+gb.length+' struk gratis BELUM dipotong kuponnya:</b><table>'+gb.map(function(x){return '<tr><td>#'+esc(x.no)+'</td><td>'+esc(x.waktu)+'</td><td>'+x.porsi+' porsi</td><td>'+esc(x.kasir)+'</td></tr>';}).join('')+'</table>Minta kasir input di menu Tukar kupon (pakai No HP customer), atau refund di Loyverse.</div>'
+      :'<div class="warn good">Semua porsi gratis sudah dipotong kuponnya ✔</div>';
     $('rk').innerHTML='Struk dikupon: <b>'+r.struk+'</b><br>Kupon masuk: <b>'+r.kuponMasuk+'</b><br>Porsi ditukar: <b>'+r.porsiTukar+'</b><br>Promo ultah: <b>'+r.ultah+'</b><br>Total customer terdaftar: <b>'+r.pelanggan+'</b>';
   });
 }
