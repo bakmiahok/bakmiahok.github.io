@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b9';
+var BUILD='b10';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -235,7 +235,7 @@ function poster(){
   var qr='https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=10&data='+encodeURIComponent(INFO.url);
   $('app').innerHTML='<div class="poster"><h1 style="font-size:40px">🍜 KUPON '+esc(INFO.toko).toUpperCase()+'</h1>'+
    '<p style="font-size:22px">Scan untuk daftar & cek kupon<br><b>Tanpa install aplikasi</b></p><img src="'+qr+'">'+
-   '<p style="font-size:20px">1 kupon tiap Rp50.000 &nbsp;•&nbsp; 10 kupon = 1 porsi gratis<br>Input nomor struk sendiri di link ini<br>Tukar kupon: sebutkan nomor HP ke kasir</p>'+
+   '<p style="font-size:20px;line-height:1.6"><span style="white-space:nowrap">1 kupon tiap Rp50.000</span><br><span style="white-space:nowrap"><b>10 kupon = 1 porsi gratis</b></span><br>Tambah & tukar kupon langsung dari HP</p>'+
    '<button class="sec" style="width:auto" onclick="window.print()">Cetak</button></div>';
 }
 
