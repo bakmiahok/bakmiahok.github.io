@@ -248,13 +248,13 @@ function kPoll(){
     var l=r.list||[],key=l.map(function(x){return x.id;}).join(','),baru=false;
     l.forEach(function(x){if(!ANTRI_SEEN[x.id]){ANTRI_SEEN[x.id]=1;baru=true;}});
     if(baru) bunyi();
-    if(key!==ANTRI_KEY&&$('antri')){ANTRI_KEY=key;$('antri').innerHTML=l.map(function(x){
-      if(x.jenis==='KLAIM') return '<div class="card" style="border:3px solid #1e5aa8;background:#eef4ff"><h2 style="margin-top:0">📲 Kupon lama: '+esc(x.nama)+'</h2>'+
+    if(key!==ANTRI_KEY&&$('antri')){ANTRI_KEY=key;$('antri').innerHTML=l.map(function(x,i){
+      if(x.jenis==='KLAIM') return '<div class="card" style="border:3px solid #1e5aa8;background:#eef4ff"><div style="display:inline-block;background:#1e5aa8;color:#fff;border-radius:8px;padding:3px 10px;font-weight:bold;font-size:14px">#'+(i+1)+' • UPDATE KUPON LAMA</div><h2 style="margin:6px 0">📲 '+esc(x.nama)+'</h2>'+
         '<div>'+esc(x.hp)+' • minta <b>'+x.kupon+' kupon</b> • jam '+esc(x.jam)+'</div>'+
         '<div class="muted">Cek chat WA terakhir customer ini. Kalau angkanya beda, ubah dulu sebelum Approve.</div>'+
         '<label>Jumlah kupon lama yang benar</label><input id="kk_'+x.id+'" type="number" inputmode="numeric" value="'+x.kupon+'">'+
         '<div class="row"><button class="ok" onclick="kApproveKlaim(\''+x.id+'\')">✔ Approve</button><button class="sec" onclick="kTolak(\''+x.id+'\')">Tolak</button></div></div>';
-      return '<div class="card" style="border:3px solid #e0a800;background:#fffbea"><h2 style="margin-top:0">🎁 Tukar kupon: '+esc(x.nama)+'</h2>'+
+      return '<div class="card" style="border:3px solid #e0a800;background:#fffbea"><div style="display:inline-block;background:#e0a800;color:#3a2a00;border-radius:8px;padding:3px 10px;font-weight:bold;font-size:14px">#'+(i+1)+' • TUKAR KUPON</div><h2 style="margin:6px 0">🎁 '+esc(x.nama)+'</h2>'+
         '<div>'+esc(x.hp)+' • <b>'+x.porsi+' porsi gratis</b> ('+x.kupon+' kupon) • jam '+esc(x.jam)+'</div>'+
         '<div class="muted">Di Loyverse pasang diskon <b>Loyalty Program</b> '+x.porsi+'x dan selesaikan pembayaran, lalu tekan Approve. Struknya dicari otomatis.</div>'+
         '<label>No. struk Loyverse (boleh kosong)</label><input id="an_'+x.id+'" type="tel" inputmode="numeric" placeholder="otomatis" oninput="fmtNo(this)">'+
