@@ -85,7 +85,7 @@ function custCek(){
        '<label>Nama</label><input id="nama" autocomplete="name">'+
        '<label>Tanggal lahir (untuk promo ultah, 1 porsi gratis)</label><input id="lahir" type="date">'+
        '<button class="ok" onclick="custDaftar()">Daftar</button></div>'+skHtml();
-    } else { localStorage.setItem('ahok_hp',$('hp').value); custTampil(r); }
+    } else { localStorage.setItem('ahok_hp',$('hp').value); custTampil(r,r.minta?'tukar':'saldo'); }
   });
 }
 function custDaftar(){
@@ -95,16 +95,31 @@ function custDaftar(){
     localStorage.setItem('ahok_hp',$('hp').value); toast('Berhasil terdaftar!'); custTampil(r);
   });
 }
-function custTampil(r){
-  var h='<div class="card center"><div>Halo, <b>'+esc(r.nama)+'</b></div><div class="muted">'+esc(r.hp)+'</div>'+
-   '<div class="big">'+r.saldo+'</div><div>kupon</div><div class="emoji">'+(r.emoji||'')+'</div>';
-  if(r.porsiBisa>0) h+='<div class="warn good">Bisa ditukar '+r.porsiBisa+' porsi gratis 🎉</div>';
-  else h+='<div class="muted">Kurang '+(r.kuponPerPorsi-r.saldo)+' kupon lagi untuk 1 porsi gratis</div>';
-  if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus tanggal '+esc(r.hangusTgl)+'</div>';
-  h+='</div>'+cTukarHtml(r)+'<div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. Struk dari kedatangan yang sama boleh digabung.</div>'+
-   '<div id="cstruks"></div><button class="sec small" onclick="cAddStruk()">+ Tambah struk lain</button>'+
-   '<button class="ok" onclick="cKirim()">Tambah Kupon</button><div id="chasil"></div></div>'+skHtml();
-  $('res').innerHTML=h; cAddStruk();
+var CTAB='saldo';
+function custTampil(r,tab){
+  if(tab) CTAB=tab; window._CR=r;
+  function c(t){return t===CTAB?'':' class="sec"';}
+  var h='<div class="tabs"><button'+c('saldo')+' onclick="custTampil(_CR,\'saldo\')">Kupon saya</button><button'+c('tambah')+' onclick="custTampil(_CR,\'tambah\')">Tambah</button>'+
+    '<button'+c('tukar')+' onclick="custTampil(_CR,\'tukar\')">Tukar</button><button'+c('sk')+' onclick="custTampil(_CR,\'sk\')">S&amp;K</button></div>';
+  var mini='<div class="muted" style="margin-top:10px">Kupon kamu: <b>'+r.saldo+'</b></div>';
+  if(CTAB==='saldo'){
+    h+='<div class="card center"><div>Halo, <b>'+esc(r.nama)+'</b></div><div class="muted">'+esc(r.hp)+'</div>'+
+     '<div class="big">'+r.saldo+'</div><div>kupon</div><div class="emoji">'+(r.emoji||'')+'</div>';
+    if(r.minta) h+='<div class="warn good">Ada permintaan tukar menunggu kasir. <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Lihat</button></div>';
+    else if(r.porsiBisa>0) h+='<div class="warn good">Bisa ditukar '+r.porsiBisa+' porsi gratis 🎉 <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Tukar</button></div>';
+    else h+='<div class="muted">Kurang '+(r.kuponPerPorsi-r.saldo)+' kupon lagi untuk 1 porsi gratis</div>';
+    if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus tanggal '+esc(r.hangusTgl)+'</div>';
+    h+='</div>';
+  } else if(CTAB==='tambah'){
+    h+=mini+'<div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. Struk dari kedatangan yang sama boleh digabung.</div>'+
+     '<div id="cstruks"></div><button class="sec small" onclick="cAddStruk()">+ Tambah struk lain</button>'+
+     '<button class="ok" onclick="cKirim()">Tambah Kupon</button><div id="chasil"></div></div>';
+  } else if(CTAB==='tukar'){
+    h+=(r.minta?'':mini)+(cTukarHtml(r)||'<div class="card"><h2>🎁 Tukar kupon</h2><div class="muted">Kupon belum cukup. Kurang <b>'+(r.kuponPerPorsi-r.saldo)+'</b> kupon lagi untuk 1 porsi gratis ('+r.kuponPerPorsi+' kupon = 1 porsi).</div></div>');
+  } else {
+    h+=skHtml().replace('<details>','<details open>');
+  }
+  $('res').innerHTML=h; if(CTAB==='tambah') cAddStruk();
   clearTimeout(window._cpoll); if(r.minta) window._cpoll=setTimeout(cPoll,15000);
 }
 function cTukarHtml(r){
@@ -130,7 +145,7 @@ function cBatalMinta(){
 function cPoll(){
   call('apiCek',[$('hp').value],function(r){
     if(r.minta) window._cpoll=setTimeout(cPoll,15000);
-    else {custTampil(r);toast('Permintaan tukar sudah diproses kasir ✔',6000);}
+    else {custTampil(r,'saldo');toast('Permintaan tukar sudah diproses kasir ✔',6000);}
   },true);
 }
 function cAddStruk(){
