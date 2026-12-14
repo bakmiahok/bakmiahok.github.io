@@ -75,11 +75,12 @@ function custHome(){
   $('app').innerHTML='<h1>🍜 Kupon '+esc(INFO.toko)+'</h1><div class="muted" style="font-size:15px;line-height:1.5">Kumpulkan kupon tiap belanja<br>1 kupon tiap Rp50.000<br>10 kupon = 1 porsi gratis</div>'+
    '<div class="card" id="login"><label>Nomor HP</label><input id="hp" type="tel" inputmode="numeric" placeholder="08xxxxxxxxxx" value="'+esc(saved)+'">'+
    '<button onclick="custCek()">Cek / Daftar Kupon</button></div><div id="hpbar"></div><div id="res"></div>';
-  if(saved) custCek();
+  if(saved) custCek(true);
 }
-function custCek(){
+function custCek(auto){
   var hp=$('hp').value; if(digits(hp).length<9){toast('Isi nomor HP dulu');return;}
   call('apiCek',[hp],function(r){
+    if(auto&&!r.ada){localStorage.removeItem('ahok_hp');$('hp').value='';return;}
     $('login').style.display='none';
     $('hpbar').innerHTML='<div class="muted" style="margin-top:10px">No. HP: <b>'+esc(r.hp||hp)+'</b> &nbsp;<button class="small sec" onclick="gantiHp()">Ganti nomor</button></div>';
     if(!r.ada){
