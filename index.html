@@ -73,20 +73,26 @@ function digits(s){return String(s||'').replace(/[^0-9]/g,'');}
 function custHome(){
   var saved=localStorage.getItem('ahok_hp')||'';
   $('app').innerHTML='<h1>🍜 Kupon '+esc(INFO.toko)+'</h1><div class="muted" style="font-size:15px;line-height:1.5">Kumpulkan kupon tiap belanja<br>1 kupon tiap Rp50.000<br>10 kupon = 1 porsi gratis</div>'+
-   '<div class="card"><label>Nomor HP</label><input id="hp" type="tel" inputmode="numeric" placeholder="08xxxxxxxxxx" value="'+esc(saved)+'">'+
-   '<button onclick="custCek()">Cek / Daftar Kupon</button></div><div id="res"></div>';
+   '<div class="card" id="login"><label>Nomor HP</label><input id="hp" type="tel" inputmode="numeric" placeholder="08xxxxxxxxxx" value="'+esc(saved)+'">'+
+   '<button onclick="custCek()">Cek / Daftar Kupon</button></div><div id="hpbar"></div><div id="res"></div>';
   if(saved) custCek();
 }
 function custCek(){
   var hp=$('hp').value; if(digits(hp).length<9){toast('Isi nomor HP dulu');return;}
   call('apiCek',[hp],function(r){
+    $('login').style.display='none';
+    $('hpbar').innerHTML='<div class="muted" style="margin-top:10px">No. HP: <b>'+esc(r.hp||hp)+'</b> &nbsp;<button class="small sec" onclick="gantiHp()">Ganti nomor</button></div>';
     if(!r.ada){
       $('res').innerHTML='<div class="card"><h2>Daftar dulu, gratis</h2><div class="muted">Nomor '+esc(r.hp)+' belum terdaftar.</div>'+
        '<label>Nama</label><input id="nama" autocomplete="name">'+
        '<label>Tanggal lahir (untuk promo ultah, 1 porsi gratis)</label><input id="lahir" type="date">'+
-       '<button class="ok" onclick="custDaftar()">Daftar</button></div>'+skHtml();
+       '<button class="ok" onclick="custDaftar()">Daftar</button></div>';
     } else { localStorage.setItem('ahok_hp',$('hp').value); custTampil(r,r.minta?'tukar':r.klaim?'tambah':'saldo'); }
   });
+}
+function gantiHp(){
+  clearTimeout(window._cpoll); localStorage.removeItem('ahok_hp');
+  $('hp').value=''; $('login').style.display=''; $('hpbar').innerHTML=''; $('res').innerHTML=''; $('hp').focus();
 }
 function custDaftar(){
   var nama=$('nama').value.trim(); if(nama.length<2){toast('Isi nama');return;}
