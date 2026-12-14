@@ -125,8 +125,7 @@ function custTampil(r,tab){
 function cTukarHtml(r){
   if(r.minta) return '<div class="card center" style="border:3px solid #1e7d32"><h2>🎁 Permintaan tukar terkirim</h2>'+
     '<div class="big" style="font-size:30px">'+r.minta.porsi+' porsi gratis</div><div><b>'+esc(r.nama)+'</b> • '+esc(r.hp)+'</div>'+
-    '<div class="warn good">Tunjukkan layar ini ke kasir saat pesan.<br>'+r.minta.kupon+' kupon dipotong setelah kasir approve.<br>Berlaku sampai jam '+esc(r.minta.sampai)+'.</div>'+
-    '<button class="sec small" onclick="cBatalMinta()">Batalkan permintaan</button></div>';
+    '<div class="warn good">Tunjukkan layar ini ke kasir saat pesan.<br>'+r.minta.kupon+' kupon dipotong setelah kasir approve.<br>Berlaku sampai jam '+esc(r.minta.sampai)+'.</div></div>';
   if(r.porsiBisa>0){
     var o='';for(var i=1;i<=Math.min(5,r.porsiBisa);i++) o+='<option value="'+i+'">'+i+' porsi ('+(i*r.kuponPerPorsi)+' kupon)</option>';
     return '<div class="card"><h2>🎁 Tukar kupon</h2><div class="muted">Pencet tombol ini saat mau pesan di kasir. Kupon dipotong setelah kasir memberikan porsi gratisnya.</div>'+
