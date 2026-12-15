@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b12';
+var BUILD='b13';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -265,10 +265,11 @@ var ANTRI_KEY='',ANTRI_SEEN={};
 function kPoll(){
   clearTimeout(window._kpoll); if(!PIN) return;
   call('apiKasirAntrian',[PIN],function(r){
-    var l=r.list||[],key=l.map(function(x){return x.id;}).join(','),baru=false;
+    var l=r.list||[],key='k:'+l.map(function(x){return x.id;}).join(','),baru=false;
     l.forEach(function(x){if(!ANTRI_SEEN[x.id]){ANTRI_SEEN[x.id]=1;baru=true;}});
     if(baru) bunyi();
-    if(key!==ANTRI_KEY&&$('antri')){ANTRI_KEY=key;$('antri').innerHTML=l.map(function(x,i){
+    if($('antriN')) $('antriN').textContent=l.length?' ('+l.length+')':'';
+    if(key!==ANTRI_KEY&&$('antri')){ANTRI_KEY=key;$('antri').innerHTML=l.length?'':'<div class="card center muted">Belum ada permintaan dari customer.<br>Halaman ini otomatis cek tiap 15 detik.</div>';$('antri').innerHTML+=l.map(function(x,i){
       if(x.jenis==='KLAIM') return '<div class="card" style="border:3px solid #1e5aa8;background:#eef4ff"><div style="display:inline-block;background:#1e5aa8;color:#fff;border-radius:8px;padding:3px 10px;font-weight:bold;font-size:14px">#'+(i+1)+' • UPDATE KUPON LAMA</div><h2 style="margin:6px 0">📲 '+esc(x.nama)+'</h2>'+
         '<div>'+esc(x.hp)+' • minta <b>'+x.kupon+' kupon</b> • jam '+esc(x.jam)+'</div>'+
         '<div class="muted">Cek chat WA terakhir customer ini. Kalau angkanya beda, ubah dulu sebelum Approve.</div>'+
@@ -294,15 +295,15 @@ function kApprove(id,pilihNo){
         r.pilih.map(function(c){return '<button class="sec" style="display:block;width:100%;margin-top:6px" onclick="kApprove(\''+id+'\',\''+c.no+'\')">#'+esc(c.no)+' • jam '+esc(c.jam)+' • Rp'+Number(c.total).toLocaleString('id-ID')+'</button>';}).join('');
       return;
     }
-    kasirHome(); tampilCust(r); hasilTukar(r);
+    kasirHome('antri'); hasilTukar(r);
   });
 }
 function kApproveKlaim(id){
   var n=$('kk_'+id).value; if(n===''||+n<0){toast('Isi jumlah kupon');return;}
   if(!confirm('Masukkan '+n+' kupon lama?')) return;
   call('apiKasirApproveKlaim',[PIN,id,+n],function(r){
-    kasirHome(); tampilCust(r);
-    $('hasil').innerHTML='<div class="card good"><b>Kupon lama masuk ✔</b> (+'+n+')</div>';
+    kasirHome('antri');
+    $('hasil').innerHTML='<div class="card good"><b>Kupon lama masuk ✔</b> '+esc(r.nama||'')+' (+'+n+'). Kupon sekarang: <b>'+r.saldo+'</b></div>';
   });
 }
 function kTolak(id){
@@ -311,16 +312,16 @@ function kTolak(id){
   call('apiKasirTolak',[PIN,id],function(){toast('Permintaan ditolak');if(c)c.remove();ANTRI_KEY=null;kPoll();});
 }
 function hasilTukar(r){
-  $('hasil').innerHTML='<div class="card good"><b>Tukar berhasil ✔</b><br>Struk #'+esc(r.hasil.no)+': '+r.hasil.porsi+' porsi gratis, −'+r.hasil.pakai+' kupon'+(r.hasil.dapat?' (+'+r.hasil.dapat+' kupon dari struk ini)':'')+'</div>';
+  $('hasil').innerHTML='<div class="card good"><b>Tukar berhasil ✔</b> '+esc(r.nama||'')+'<br>Struk #'+esc(r.hasil.no)+': '+r.hasil.porsi+' porsi gratis, −'+r.hasil.pakai+' kupon'+(r.hasil.dapat?' (+'+r.hasil.dapat+' kupon dari struk ini)':'')+'<br>Kupon sekarang: <b>'+r.saldo+'</b></div>';
   $('hasil').scrollIntoView({behavior:'smooth'});
 }
 function kasirHome(tab){
-  tab=tab||'cust'; function c(t){return t===tab?'':' class="sec"';}
-  var tabs='<div class="tabs"><button'+c('cust')+' onclick="kasirHome()">Customer</button><button'+c('struk')+' onclick="cekStrukForm()">Cek struk</button>'+
+  tab=tab||'antri'; function c(t){return t===tab?'':' class="sec"';}
+  var tabs='<div class="tabs"><button'+c('antri')+' onclick="kasirHome(\'antri\')">Antrian<span id="antriN"></span></button><button'+c('cust')+' onclick="kasirHome(\'cust\')">Customer</button><button'+c('struk')+' onclick="cekStrukForm()">Cek struk</button>'+
     (ME.peran==='OWNER'?'<button'+c('owner')+' onclick="ownerHome()">Owner</button>':'')+'<button class="sec" onclick="logout()">Keluar</button></div>';
   $('app').innerHTML='<h1>Kasir '+esc(INFO.toko)+'</h1><div class="muted">Login: '+esc(ME.nama)+' ('+ME.peran+')</div>'+tabs+
    (tab==='cust'?'<div class="card"><label>Nomor HP customer</label><div class="row"><input id="khp" type="tel" inputmode="numeric" placeholder="08..." onkeydown="if(event.key===\'Enter\')cari()">'+
-   '</div><button onclick="cari()">Cari</button></div>':'')+'<div id="antri"></div><div id="kres"></div>';
+   '</div><button onclick="cari()">Cari</button></div>':'')+(tab==='antri'?'<div id="hasil"></div><div id="antri"><div class="card center muted">Memuat...</div></div>':'')+'<div id="kres"></div>';
   ANTRI_KEY=null; kPoll();
   if(tab==='cust') $('khp').focus();
 }
