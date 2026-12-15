@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b29';
+var BUILD='b30';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -224,13 +224,16 @@ function kirimWA(app){
   for(var i=1;i<=(sama?1:r.minta.porsi);i++){
     var sy=MENU_SAYUR.filter(function(x,k){return $('ms'+i+'_'+k).checked;}), dg=MENU_DAGING.filter(function(x,k){return $('md'+i+'_'+k).checked;});
     if(!dg.length){toast('Pilih minimal 1 daging'+(r.minta.porsi>1&&!sama?' untuk porsi '+i:''));return;}
-    var lb=sama?r.minta.porsi+' porsi':r.minta.porsi>1?'Porsi '+i:'', isi=$('mb'+i).value+', '+dg.join(' + ').toLowerCase()+', sayur: '+(sy.length?sy.join(' + ').toLowerCase():'tanpa sayur');
-    pw.push((lb?'*'+lb+':* ':'')+isi);
-    p.push((lb?lb+': ':'')+$('mb'+i).value+', '+dg.join(' + ').toLowerCase()+', sayur: '+(sy.length?sy.join(' + ').toLowerCase():'tanpa sayur'));
+    var lb=sama?r.minta.porsi+' porsi':r.minta.porsi>1?'Porsi '+i:'';
+    var dgT=dg.length===MENU_DAGING.length?'Campur':dg.join(', ').toLowerCase().replace(/^./,function(c){return c.toUpperCase();});
+    var syT=sy.length===MENU_SAYUR.length?'Komplit':sy.length?sy.join(', ').toLowerCase():'Tanpa sayur';
+    var isi=[$('mb'+i).value,'Daging : '+dgT,'Sayur : '+syT];
+    pw.push((lb?'*'+lb+':*\n':'')+isi.join('\n'));
+    p.push((lb?'<u>'+esc(lb)+'</u><br>':'')+isi.map(esc).join('<br>'));
   }
   var msg='Halo Bakmi Ahok, saya mau tukar kupon '+r.minta.porsi+' porsi gratis.\n\nNo HP: '+r.hp+'\n\nOrder lewat: *'+app+'*\n\nPorsi gratis:\n'+pw.join('\n\n')+'\n\nAtas nama (di aplikasi): ';
   var url='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg);
-  pilihPop('Rekap tukar kupon</h2><div style="line-height:1.6;margin-bottom:6px">'+r.minta.porsi+' porsi gratis • '+esc(app)+'<br><b>'+p.map(esc).join('<br>')+'</b></div><h2 style="display:none">',[
+  pilihPop('Rekap tukar kupon</h2><div style="line-height:1.6;margin-bottom:6px">'+r.minta.porsi+' porsi gratis • '+esc(app)+'<div style="margin-top:6px"><b>'+p.join('<br><br>')+'</b></div></div><h2 style="display:none">',[
     {t:'💬 Benar, kirim ke WA',c:'ok',f:function(){location.href=url;}},{t:'Ubah pilihan',c:'sec'}]);
 }
 function cMintaTukar(){
