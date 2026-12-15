@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b11';
+var BUILD='b12';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -124,8 +124,8 @@ function custTampil(r,tab){
     if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus tanggal '+esc(r.hangusTgl)+'</div>';
     h+='</div>';
   } else if(CTAB==='tambah'){
-    h+=mini+'<div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. Struk dari kedatangan yang sama boleh digabung.</div>'+
-     '<div id="cstruks"></div><button class="sec small" onclick="cAddStruk()">+ Tambah struk lain</button>'+
+    h+=mini+'<div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. 1 struk = 1 kali input.</div>'+
+     '<div id="cstruks"></div>'+
      '<button class="ok" onclick="cKirim()">Tambah Kupon</button><div id="chasil"></div></div>'+cKlaimHtml(r);
   } else if(CTAB==='tukar'){
     h+=(r.minta?'':mini)+(cTukarHtml(r)||'<div class="card"><h2>🎁 Tukar kupon</h2><div class="muted">Kupon belum cukup. Kurang <b>'+(r.kuponPerPorsi-r.saldo)+'</b> kupon lagi untuk 1 porsi gratis ('+r.kuponPerPorsi+' kupon = 1 porsi).</div></div>');
@@ -218,16 +218,16 @@ function cKirim(){
   for(var j=0;j<list.length;j++){ if(!list[j].total){toast('Isi total struk');return;} }
   call('apiStrukMandiri',[$('hp').value,list],function(r){
     custTampil(r);
-    var x=r.hasil, g=x.digabung?'<br><span class="muted">Digabung dengan struk lain hari ini: total '+rp(x.totalHari)+'</span>':'';
-    $('chasil').innerHTML=x.dapat>0?'<div class="warn good">Berhasil! +'+x.dapat+' kupon dari struk #'+esc(x.struk.join(', #'))+' 🎉'+g+'</div>'
-      :'<div class="warn">Struk #'+esc(x.struk.join(', #'))+' tercatat ✔<br>Total hari ini '+rp(x.totalHari)+'. Kurang '+rp(x.kurang)+' lagi untuk 1 kupon (struk lain hari ini otomatis digabung).</div>';
+    var x=r.hasil;
+    $('chasil').innerHTML=x.dapat>0?'<div class="warn good">Berhasil! +'+x.dapat+' kupon dari struk #'+esc(x.struk.join(', #'))+' 🎉</div>'
+      :'<div class="warn">Struk #'+esc(x.struk.join(', #'))+' tercatat ✔<br>Total '+rp(x.total)+' belum cukup untuk 1 kupon (minimal '+rp(x.total+x.kurang)+' per struk).</div>';
     $('chasil').scrollIntoView({behavior:'smooth'});
   });
 }
 function skHtml(){
   return '<div class="card"><details><summary><b>Syarat & Ketentuan</b></summary><ol style="padding-left:18px;font-size:14px;line-height:1.5">'+
    '<li>1 kupon untuk tiap kelipatan Rp50.000 dari TOTAL akhir di struk (setelah diskon). Sisa di bawah Rp50.000 tidak dihitung.</li>'+
-   '<li>Struk dari 1 kedatangan (hari yang sama) boleh digabung.</li>'+
+   '<li>1 struk = 1 kali input. Struk tidak bisa digabung.</li>'+
    '<li>Pesanan GrabFood/GoFood dihitung dari total makanan, tanpa ongkir.</li>'+
    '<li>Struk bisa diinput maksimal 30 hari sejak tanggal struk.</li>'+
    '<li>1 struk hanya bisa dipakai 1 kali, untuk 1 nomor HP.</li>'+
@@ -302,16 +302,16 @@ function kApproveKlaim(id){
   if(!confirm('Masukkan '+n+' kupon lama?')) return;
   call('apiKasirApproveKlaim',[PIN,id,+n],function(r){
     kasirHome(); tampilCust(r);
-    $('hasil').innerHTML='<div class="card good"><b>Kupon lama masuk ✔</b> (+'+n+')<pre id="wa">'+esc(r.pesan)+'</pre><button class="small sec" onclick="copyWa()">Salin pesan WA</button></div>';
+    $('hasil').innerHTML='<div class="card good"><b>Kupon lama masuk ✔</b> (+'+n+')</div>';
   });
 }
 function kTolak(id){
   if(!confirm('Tolak permintaan ini?')) return;
-  call('apiKasirTolak',[PIN,id],function(){toast('Permintaan ditolak');ANTRI_KEY='';kPoll();});
+  var c=$('an_'+id)||$('kk_'+id); c=c&&c.closest('.card');
+  call('apiKasirTolak',[PIN,id],function(){toast('Permintaan ditolak');if(c)c.remove();ANTRI_KEY=null;kPoll();});
 }
 function hasilTukar(r){
-  $('hasil').innerHTML='<div class="card good"><b>Tukar berhasil ✔</b><br>Struk #'+esc(r.hasil.no)+': '+r.hasil.porsi+' porsi gratis, −'+r.hasil.pakai+' kupon'+(r.hasil.dapat?' (+'+r.hasil.dapat+' kupon dari struk ini)':'')+
-    '<pre id="wa">'+esc(r.pesan)+'</pre><button class="small sec" onclick="copyWa()">Salin pesan WA</button></div>';
+  $('hasil').innerHTML='<div class="card good"><b>Tukar berhasil ✔</b><br>Struk #'+esc(r.hasil.no)+': '+r.hasil.porsi+' porsi gratis, −'+r.hasil.pakai+' kupon'+(r.hasil.dapat?' (+'+r.hasil.dapat+' kupon dari struk ini)':'')+'</div>';
   $('hasil').scrollIntoView({behavior:'smooth'});
 }
 function kasirHome(tab){
@@ -321,7 +321,7 @@ function kasirHome(tab){
   $('app').innerHTML='<h1>Kasir '+esc(INFO.toko)+'</h1><div class="muted">Login: '+esc(ME.nama)+' ('+ME.peran+')</div>'+tabs+
    (tab==='cust'?'<div class="card"><label>Nomor HP customer</label><div class="row"><input id="khp" type="tel" inputmode="numeric" placeholder="08..." onkeydown="if(event.key===\'Enter\')cari()">'+
    '</div><button onclick="cari()">Cari</button></div>':'')+'<div id="antri"></div><div id="kres"></div>';
-  ANTRI_KEY=''; kPoll();
+  ANTRI_KEY=null; kPoll();
   if(tab==='cust') $('khp').focus();
 }
 function cari(hp){
@@ -346,7 +346,7 @@ function tampilCust(r){
    '<label>No. struk Loyverse</label><input id="tno" type="tel" inputmode="numeric" placeholder="12-34281" oninput="fmtNo(this)">'+
    '<button class="ok" onclick="tukar()">Cek & Tukar</button></div>';
   h+='<div class="card"><h2>Tambah kupon (tanpa tukar)</h2><div class="muted">Grab/GoFood: isi total makanan SEBELUM ongkir.</div>'+
-   '<div id="struks"></div><button class="sec small" onclick="addStruk()">+ Tambah struk (kedatangan yang sama)</button>'+
+   '<div id="struks"></div>'+
    '<input id="porsi" type="hidden" value="0"><div id="preview" class="warn"></div><label>Catatan (opsional)</label><input id="kcat" placeholder="mis. GrabFood">'+
    '<button class="ok" onclick="simpan()">Simpan</button></div></div><div id="hasil"></div>';
   h+='<div class="card"><h2>Riwayat terakhir</h2>'+riwayat(r.riwayat)+'</div>';
@@ -386,15 +386,14 @@ function simpan(konfirmasi){
   call('apiKasirTransaksi',[PIN,d],function(r){
     if(r.perluKonfirmasi){ if(confirm('Total '+rp(r.total)+' besar sekali. Yakin benar?')) simpan(true); return; }
     tampilCust(r);
-    $('hasil').innerHTML='<div class="card good"><b>Tersimpan ✔</b><br>+'+r.hasil.dapat+' kupon'+(r.hasil.porsi?', tukar '+r.hasil.porsi+' porsi (potong '+rp(r.hasil.potongan)+' "Loyalty Program" di POS)':'')+
-      '<pre id="wa">'+esc(r.pesan)+'</pre><button class="small sec" onclick="copyWa()">Salin pesan WA</button></div>';
+    $('hasil').innerHTML='<div class="card good"><b>Tersimpan ✔</b><br>+'+r.hasil.dapat+' kupon'+(r.hasil.porsi?', tukar '+r.hasil.porsi+' porsi (potong '+rp(r.hasil.potongan)+' "Loyalty Program" di POS)':'')+'</div>';
     $('hasil').scrollIntoView({behavior:'smooth'});
   });
 }
 function tukar(){
   var no=$('tno').value.trim(); if(!no){toast('Isi nomor struk');return;}
   call('apiKasirTukarStruk',[PIN,CUR.hp,no],function(r){
-    tampilCust(r); hasilTukar(r); ANTRI_KEY=''; kPoll();
+    tampilCust(r); hasilTukar(r); ANTRI_KEY=null; kPoll();
   });
 }
 function copyWa(){var t=$('wa').textContent;if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){toast('Disalin');});}
