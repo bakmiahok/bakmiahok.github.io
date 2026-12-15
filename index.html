@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b27';
+var BUILD='b28';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -287,7 +287,7 @@ function skHtml(){
    '<li>10 kupon = 1 porsi gratis (potongan Rp39.000). Tukar kupon melalui kasir.</li>'+
    '<li>Tukar kupon untuk pesanan GrabFood/GoFood: pencet Tukar di web, pesan dengan catatan "TUKAR KUPON", lalu WA Bakmi Ahok (0819-870-138) info aplikasi & atas nama siapa. Kupon dipotong setelah kasir menyertakan porsi gratis di pesanan.</li>'+
    '<li>Kupon berlaku 1 tahun sejak didapat.</li>'+
-   '<li>Promo ulang tahun: 1 porsi gratis, 1 kali setahun di bulan ulang tahun, melalui kasir.</li>'+
+   '<li>Promo ulang tahun: 1 porsi gratis, hanya berlaku di hari ulang tahun (sesuai tanggal lahir yang terdaftar), tanpa minimum pembelian, 1 kali setahun, melalui kasir.</li>'+
    '<li>Kecurangan (struk milik orang lain, menebak nomor struk, dll.) membuat kupon dibatalkan.</li>'+
    '<li>'+esc(INFO.toko)+' berhak mengubah syarat & ketentuan sewaktu-waktu.</li></ol></details></div>';
 }
@@ -393,7 +393,7 @@ function tampilCust(r){
    '<div class="center"><div class="big" style="font-size:36px;margin:0">'+r.saldo+'</div><div class="muted">kupon</div></div></div>'+
    '<div class="emoji">'+(r.emoji||'-')+'</div>';
   if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus '+esc(r.hangusTgl)+'</div>';
-  if(r.ultah&&r.ultah.bisa) h+='<div class="warn good">🎂 Bulan ulang tahun! Bisa promo 1 porsi gratis. <button class="small ok" onclick="ultah()">Pakai promo ultah</button></div>';
+  if(r.ultah&&r.ultah.bisa) h+='<div class="warn good">🎂 Hari ini ulang tahun! Bisa promo 1 porsi gratis. <button class="small ok" onclick="ultah()">Pakai promo ultah</button></div>';
   h+='</div><button class="sec" onclick="var m=$(\'manual\');m.style.display=m.style.display?\'\':\'none\';">✏️ Input manual (cadangan, customer tanpa HP)</button><div id="manual" style="display:none">'; if(!r.adaSaldoAwal) h+='<div class="card"><h2>Saldo kupon lama (dari WA)</h2><div class="muted">Isi sekali saja, sesuai chat WA terakhir customer.</div><div class="row"><input id="sakupon" type="number" placeholder="Jumlah"><input id="sacat" placeholder="Catatan, mis. WA 10/12"></div><button class="sec" onclick="isiSaldoLama()">Simpan saldo lama</button></div>';
   h+='<div class="card"><h2>🎁 Tukar kupon (porsi gratis)</h2><div class="muted">1) Cek saldo cukup ('+r.kuponPerPorsi+' kupon/porsi). 2) Di Loyverse pasang diskon <b>Loyalty Program</b>, lalu bayar. 3) Ketik nomor struknya di sini. Kupon dipotong sesuai diskon di struk, dan kupon dari struk itu ikut masuk.</div>'+
    '<label>No. struk Loyverse</label><input id="tno" type="tel" inputmode="numeric" placeholder="12-34281" oninput="fmtNo(this)">'+
