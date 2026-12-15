@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b13';
+var BUILD='b14';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -124,7 +124,7 @@ function custTampil(r,tab){
     if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus tanggal '+esc(r.hangusTgl)+'</div>';
     h+='</div>';
   } else if(CTAB==='tambah'){
-    h+=mini+'<div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. 1 struk = 1 kali input.</div>'+
+    h+=mini+'<div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. 1 struk = 1 kali input.<br>Pesan lewat GrabFood/GoFood? Pakai <b>struk Bakmi Ahok</b> yang ada di kantong pesanan (bukan struk dari aplikasi).</div>'+
      '<div id="cstruks"></div>'+
      '<button class="ok" onclick="cKirim()">Tambah Kupon</button><div id="chasil"></div></div>'+cKlaimHtml(r);
   } else if(CTAB==='tukar'){
@@ -228,7 +228,7 @@ function skHtml(){
   return '<div class="card"><details><summary><b>Syarat & Ketentuan</b></summary><ol style="padding-left:18px;font-size:14px;line-height:1.5">'+
    '<li>1 kupon untuk tiap kelipatan Rp50.000 dari TOTAL akhir di struk (setelah diskon). Sisa di bawah Rp50.000 tidak dihitung.</li>'+
    '<li>1 struk = 1 kali input. Struk tidak bisa digabung.</li>'+
-   '<li>Pesanan GrabFood/GoFood dihitung dari total makanan, tanpa ongkir.</li>'+
+   '<li>Pesanan GrabFood/GoFood: tambah kupon sendiri pakai nomor & TOTAL di struk Bakmi Ahok yang ada di kantong pesanan, bukan struk/total dari aplikasi Grab/Gojek.</li>'+
    '<li>Struk bisa diinput maksimal 30 hari sejak tanggal struk.</li>'+
    '<li>1 struk hanya bisa dipakai 1 kali, untuk 1 nomor HP.</li>'+
    '<li>Struk yang dibatalkan/direfund tidak mendapat kupon. Kupon yang sudah masuk akan dibatalkan.</li>'+
@@ -342,11 +342,11 @@ function tampilCust(r){
    '<div class="emoji">'+(r.emoji||'-')+'</div>';
   if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus '+esc(r.hangusTgl)+'</div>';
   if(r.ultah&&r.ultah.bisa) h+='<div class="warn good">🎂 Bulan ulang tahun! Bisa promo 1 porsi gratis. <button class="small ok" onclick="ultah()">Pakai promo ultah</button></div>';
-  h+='</div><button class="sec" onclick="var m=$(\'manual\');m.style.display=m.style.display?\'\':\'none\';">✏️ Input manual (Grab/GoFood, customer tanpa HP)</button><div id="manual" style="display:none">'; if(!r.adaSaldoAwal) h+='<div class="card"><h2>Saldo kupon lama (dari WA)</h2><div class="muted">Isi sekali saja, sesuai chat WA terakhir customer.</div><div class="row"><input id="sakupon" type="number" placeholder="Jumlah"><input id="sacat" placeholder="Catatan, mis. WA 10/12"></div><button class="sec" onclick="isiSaldoLama()">Simpan saldo lama</button></div>';
+  h+='</div><button class="sec" onclick="var m=$(\'manual\');m.style.display=m.style.display?\'\':\'none\';">✏️ Input manual (cadangan, customer tanpa HP)</button><div id="manual" style="display:none">'; if(!r.adaSaldoAwal) h+='<div class="card"><h2>Saldo kupon lama (dari WA)</h2><div class="muted">Isi sekali saja, sesuai chat WA terakhir customer.</div><div class="row"><input id="sakupon" type="number" placeholder="Jumlah"><input id="sacat" placeholder="Catatan, mis. WA 10/12"></div><button class="sec" onclick="isiSaldoLama()">Simpan saldo lama</button></div>';
   h+='<div class="card"><h2>🎁 Tukar kupon (porsi gratis)</h2><div class="muted">1) Cek saldo cukup ('+r.kuponPerPorsi+' kupon/porsi). 2) Di Loyverse pasang diskon <b>Loyalty Program</b>, lalu bayar. 3) Ketik nomor struknya di sini. Kupon dipotong sesuai diskon di struk, dan kupon dari struk itu ikut masuk.</div>'+
    '<label>No. struk Loyverse</label><input id="tno" type="tel" inputmode="numeric" placeholder="12-34281" oninput="fmtNo(this)">'+
    '<button class="ok" onclick="tukar()">Cek & Tukar</button></div>';
-  h+='<div class="card"><h2>Tambah kupon (tanpa tukar)</h2><div class="muted">Grab/GoFood: isi total makanan SEBELUM ongkir.</div>'+
+  h+='<div class="card"><h2>Tambah kupon (tanpa tukar)</h2><div class="muted">Untuk customer tanpa HP / struk bermasalah. Isi TOTAL sesuai struk Loyverse.</div>'+
    '<div id="struks"></div>'+
    '<input id="porsi" type="hidden" value="0"><div id="preview" class="warn"></div><label>Catatan (opsional)</label><input id="kcat" placeholder="mis. GrabFood">'+
    '<button class="ok" onclick="simpan()">Simpan</button></div></div><div id="hasil"></div>';
