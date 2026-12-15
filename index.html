@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b31';
+var BUILD='b32';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -202,7 +202,7 @@ function ojolHtml(r,app){
     '<li>Kasir membalas & menyertakan porsi gratis di pesanan kamu, lalu kupon dipotong.</li></ol>'+
     (app?menuHtml(r,app):wa('GrabFood')+wa('GoFood'))+'</div>';
 }
-var MENU_BAKMI=['Bakmi kecil','Bakmi lebar','Bakmi karet','Shirataki','Bihun','Kwetiau'], MENU_DAGING=['Ayam paha','Ayam dada','Babi','Lapchiong'], MENU_SAYUR=['Caisim','Daun bawang','Toge'], OJOL_R=null;
+var MENU_BAKMI=['Bakmi Kecil','Bakmi Lebar','Bakmi Karet','Shirataki','Bihun','Kwetiau'], MENU_DAGING=['Ayam Paha','Ayam Dada','Babi','Lapchiong'], MENU_SAYUR=['Caisim','Daun Bawang','Toge'], OJOL_R=null;
 function menuHtml(r,app){
   OJOL_R=r; var h='<div style="margin-top:10px"><b>Pilih isi porsi gratis kamu:</b></div>';
   function cek(pre,i,l,on){return l.map(function(x,k){return '<label style="display:inline-flex;align-items:center;gap:6px;margin:4px 14px 4px 0;font-size:16px;color:#2b1d0e"><input type="checkbox" id="'+pre+i+'_'+k+'"'+(on?' checked':'')+' style="width:20px;height:20px;margin:0">'+x+'</label>';}).join('');}
@@ -225,8 +225,8 @@ function kirimWA(app){
     var sy=MENU_SAYUR.filter(function(x,k){return $('ms'+i+'_'+k).checked;}), dg=MENU_DAGING.filter(function(x,k){return $('md'+i+'_'+k).checked;});
     if(!dg.length){toast('Pilih minimal 1 daging'+(r.minta.porsi>1&&!sama?' untuk porsi '+i:''));return;}
     var lb=sama?r.minta.porsi+' porsi':r.minta.porsi>1?'Porsi '+i:'';
-    var dgT=dg.length===MENU_DAGING.length?'Campur':dg.join(', ').toLowerCase().replace(/^./,function(c){return c.toUpperCase();});
-    var syT=sy.length===MENU_SAYUR.length?'Komplit':sy.length?sy.join(', ').toLowerCase():'Tanpa sayur';
+    var dgT=dg.length===MENU_DAGING.length?'Campur':dg.join(', ');
+    var syT=sy.length===MENU_SAYUR.length?'Komplit':sy.length?sy.join(', '):'Tanpa Sayur';
     var isi=[$('mb'+i).value,'Daging : '+dgT,'Sayur : '+syT];
     pw.push((lb?'*'+lb.toUpperCase()+'*\n':'')+isi.join('\n'));
     p.push((lb?'<u>'+esc(lb)+'</u><br>':'')+isi.map(esc).join('<br>'));
