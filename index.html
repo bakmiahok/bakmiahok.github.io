@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b24';
+var BUILD='b25';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -202,15 +202,15 @@ function ojolHtml(r,app){
     '<li>Kasir membalas & menyertakan porsi gratis di pesanan kamu, lalu kupon dipotong.</li></ol>'+
     (app?menuHtml(r,app):wa('GrabFood')+wa('GoFood'))+'</div>';
 }
-var MENU_BAKMI=['Bakmi kecil','Bakmi lebar','Bakmi karet','Shirataki','Bihun','Kwetiau'], MENU_DAGING=['Ayam paha','Ayam dada','Babi','Lapchiong','Campur semua'], MENU_SAYUR=['Caisim','Daun bawang','Toge'], OJOL_R=null;
+var MENU_BAKMI=['Bakmi kecil','Bakmi lebar','Bakmi karet','Shirataki','Bihun','Kwetiau'], MENU_DAGING=['Ayam paha','Ayam dada','Babi','Lapchiong'], MENU_SAYUR=['Caisim','Daun bawang','Toge'], OJOL_R=null;
 function menuHtml(r,app){
   OJOL_R=r; var h='<div style="margin-top:10px"><b>Pilih isi porsi gratis kamu:</b></div>';
+  function cek(pre,i,l,on){return l.map(function(x,k){return '<label style="display:inline-flex;align-items:center;gap:6px;margin:4px 14px 4px 0;font-size:16px;color:#2b1d0e"><input type="checkbox" id="'+pre+i+'_'+k+'"'+(on?' checked':'')+' style="width:20px;height:20px;margin:0">'+x+'</label>';}).join('');}
   function sel(id,l){return '<select id="'+id+'">'+l.map(function(x){return '<option>'+x+'</option>';}).join('')+'</select>';}
   if(r.minta.porsi>1) h+='<label style="display:flex;align-items:center;gap:8px;font-size:16px;color:#2b1d0e"><input type="checkbox" id="msama" checked onchange="menuSama()" style="width:20px;height:20px;margin:0">Semua '+r.minta.porsi+' porsi isinya sama</label>';
   for(var i=1;i<=r.minta.porsi;i++){
     h+='<div id="mp'+i+'" style="border:1px solid #e6d8c6;border-radius:12px;padding:6px 12px 12px;margin-top:10px'+(i>1?';display:none':'')+'">'+(r.minta.porsi>1?'<b id="mpj'+i+'">'+(i===1?'Semua porsi':'Porsi '+i)+'</b>':'')+
-      '<label>Bakmi</label>'+sel('mb'+i,MENU_BAKMI)+'<label>Daging</label>'+sel('md'+i,MENU_DAGING)+'<label>Sayur</label>'+
-      MENU_SAYUR.map(function(x,k){return '<label style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:16px;color:#2b1d0e"><input type="checkbox" id="ms'+i+'_'+k+'" checked style="width:20px;height:20px;margin:0">'+x+'</label>';}).join('')+'</div>';
+      '<label>Bakmi</label>'+sel('mb'+i,MENU_BAKMI)+'<label>Daging</label>'+cek('md',i,MENU_DAGING,false)+'<label>Sayur</label>'+cek('ms',i,MENU_SAYUR,true)+'</div>';
   }
   return h+'<button class="ok" style="margin-top:12px" onclick="kirimWA(\''+app+'\')">💬 WA – pesan lewat '+app+'</button>';
 }
@@ -222,8 +222,9 @@ function menuSama(){
 function kirimWA(app){
   var r=OJOL_R, p=[], sama=r.minta.porsi>1&&$('msama').checked;
   for(var i=1;i<=(sama?1:r.minta.porsi);i++){
-    var sy=MENU_SAYUR.filter(function(x,k){return $('ms'+i+'_'+k).checked;});
-    p.push((sama?r.minta.porsi+' porsi: ':r.minta.porsi>1?'Porsi '+i+': ':'')+$('mb'+i).value+', '+$('md'+i).value.toLowerCase()+', sayur: '+(sy.length?sy.join(' + ').toLowerCase():'tanpa sayur'));
+    var sy=MENU_SAYUR.filter(function(x,k){return $('ms'+i+'_'+k).checked;}), dg=MENU_DAGING.filter(function(x,k){return $('md'+i+'_'+k).checked;});
+    if(!dg.length){toast('Pilih minimal 1 daging'+(r.minta.porsi>1&&!sama?' untuk porsi '+i:''));return;}
+    p.push((sama?r.minta.porsi+' porsi: ':r.minta.porsi>1?'Porsi '+i+': ':'')+$('mb'+i).value+', '+dg.join(' + ').toLowerCase()+', sayur: '+(sy.length?sy.join(' + ').toLowerCase():'tanpa sayur'));
   }
   var msg='Halo Bakmi Ahok, saya mau tukar kupon '+r.minta.porsi+' porsi gratis.\n\nNo HP: '+r.hp+'\n\nOrder lewat: '+app+'\n\nPorsi gratis:\n'+p.join('\n')+'\n\nAtas nama (di aplikasi): ';
   var url='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg);
