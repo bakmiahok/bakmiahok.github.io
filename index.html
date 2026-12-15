@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b28';
+var BUILD='b29';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -87,7 +87,7 @@ function custCek(auto){
   call('apiCek',[hp],function(r){
     if(auto&&!r.ada){localStorage.removeItem('ahok_hp');$('hp').value='';return;}
     $('login').style.display='none';
-    $('hpbar').innerHTML='<div class="muted" style="margin-top:10px">No. HP: <b>'+esc(r.hp||hp)+'</b> &nbsp;<button class="small sec" onclick="gantiHp()">Ganti nomor</button></div>';
+    $('hpbar').innerHTML='<div class="muted" style="margin-top:10px">No. HP: <b>'+esc(r.hp||hp)+'</b> &nbsp;<button class="small sec" onclick="gantiHp()">Keluar</button></div>';
     if(!r.ada){
       $('res').innerHTML='<div class="card"><h2>Daftar dulu, gratis</h2><div class="muted">Nomor '+esc(r.hp)+' belum terdaftar.</div>'+
        '<label>Nama</label><input id="nama" autocomplete="name">'+
