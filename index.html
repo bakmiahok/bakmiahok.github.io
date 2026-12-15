@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b14';
+var BUILD='b15';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -179,12 +179,13 @@ function cTukarHtml(r){
 }
 var WA_TOKO='62819870138';
 function ojolHtml(r){
-  var msg='Halo Bakmi Ahok, saya mau tukar kupon '+r.minta.porsi+' porsi gratis.\nNo HP: '+r.hp+'\nOrder lewat: (GrabFood/GoFood)\nAtas nama: ';
+  function wa(app){var msg='Halo Bakmi Ahok, saya mau tukar kupon '+r.minta.porsi+' porsi gratis.\nNo HP: '+r.hp+'\nOrder lewat: '+app+'\nAtas nama (di aplikasi): ';
+    return '<a href="https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block;margin-top:8px"><button class="ok">💬 WA – pesan lewat '+app+'</button></a>';}
   return '<div class="card"><h2>🛵 Pesan lewat GrabFood / GoFood?</h2><ol style="padding-left:20px;line-height:1.6;margin:6px 0">'+
     '<li>Pesan di GrabFood / GoFood, tulis catatan <b>"TUKAR KUPON"</b> di pesanan.</li>'+
-    '<li>Kirim WA ke Bakmi Ahok: aplikasi yang dipakai & atas nama siapa.</li>'+
+    '<li>Pencet tombol WA sesuai aplikasi yang kamu pakai, lalu isi atas nama siapa.</li>'+
     '<li>Kasir membalas & menyertakan porsi gratis di pesanan kamu, lalu kupon dipotong.</li></ol>'+
-    '<a href="https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener"><button class="ok">💬 WA Bakmi Ahok</button></a></div>';
+    wa('GrabFood')+wa('GoFood')+'</div>';
 }
 function cMintaTukar(){
   var n=+$('cporsi').value; if(!confirm('Tukar '+n+' porsi gratis sekarang? Tunjukkan layar ke kasir setelah ini.')) return;
