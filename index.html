@@ -52,15 +52,16 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b32';
+var BUILD='b33';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
 }).catch(function(){});}catch(e){}})();
 var SELF=location.origin+location.pathname;
+var DEV=(function(){try{var d=localStorage.getItem('ahok_dev');if(!d){d='D'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('ahok_dev',d);}return d;}catch(e){return '';}})();
 function call(fn,args,cb,quiet){
   if(!quiet) busy(true);
-  fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:fn,args:args})})
+  fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:fn,args:args,dev:DEV})})
     .then(function(r){return r.json();})
     .then(function(res){if(!quiet)busy(false);if(res&&res.error){if(!quiet)toast(res.error,6000);}else cb(res);})
     .catch(function(e){if(!quiet){busy(false);toast('Gagal terhubung, cek internet lalu coba lagi.',6000);}});
@@ -124,7 +125,7 @@ function custTampil(r,tab){
     if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus tanggal '+esc(r.hangusTgl)+'</div>';
     h+='</div>';
   } else if(CTAB==='tambah'){
-    h+=mini+'<div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. 1 struk = 1 kali input.<br>Pesan lewat GrabFood/GoFood? Pakai <b>struk Bakmi Ahok</b> yang ada di kantong pesanan (bukan struk dari aplikasi).</div>'+
+    h+=mini+'<div class="card"><h2>🧾 Tambah kupon dari struk</h2><div class="muted">Ketik nomor struk (di bagian bawah struk) dan TOTAL-nya. Pakai struk setelah bayar, bukan bill. 1 struk = 1 kali input.<br>Pesan lewat GrabFood/GoFood? Pakai <b>struk Bakmi Ahok</b> yang ada di kantong pesanan (bukan struk dari aplikasi), input di hari itu atau besoknya.</div>'+
       '<div class="muted" style="margin-top:8px"><b>Contoh struk:</b> isi yang dilingkari merah.</div><svg viewBox="0 0 300 440" style="width:100%;max-width:280px;display:block;margin:10px auto" font-family="Arial,sans-serif" font-size="13" fill="#222"><rect x="10" y="2" width="280" height="436" rx="6" fill="#fff" stroke="#ccc"/><g text-anchor="middle"><text x="150" y="26" font-weight="bold">Bakmi Ahok</text><text x="150" y="44" font-size="11" fill="#555">Jl. Pesanggrahan No. 8D, Kembangan</text></g><text x="26" y="72" font-size="12" fill="#555">Employee: Owner</text><text x="26" y="88" font-size="12" fill="#555">POS: Bakmi Ahok</text><path d="M26 100H274M26 128H274M26 280H274M26 340H274" stroke="#999" stroke-dasharray="2 3"/><text x="26" y="119">Dine in</text><text x="26" y="150">Kerupuk Aneka</text><text x="274" y="150" text-anchor="end">Rp5.000</text><text x="26" y="166" font-size="12" fill="#555">1 x Rp5.000</text><text x="26" y="192">Air Mineral</text><text x="274" y="192" text-anchor="end">Rp5.000</text><text x="26" y="208" font-size="12" fill="#555">2 x Rp2.500</text><text x="26" y="234">Porsi Jumbo (Kecil)</text><text x="274" y="234" text-anchor="end">Rp50.000</text><text x="26" y="250" font-size="12" fill="#555">1 x Rp0</text><text x="34" y="268" font-size="12" fill="#555">+ Ahok (Rp50.000)</text><text x="26" y="312" font-size="20" font-weight="bold">Total</text><text x="274" y="312" font-size="20" font-weight="bold" text-anchor="end">Rp60.000</text><text x="26" y="332" font-size="12" fill="#555">Tunai</text><text x="274" y="332" font-size="12" fill="#555" text-anchor="end">Rp60.000</text><g text-anchor="middle" font-size="11" fill="#555"><text x="150" y="362">Terima kasih telah memilih Bakmi Ahok!</text><text x="150" y="378">Kami tunggu kedatangan Anda kembali.</text></g><text x="26" y="410" font-size="12">15/12/26 14.16</text><text x="274" y="410" font-size="13" font-weight="bold" text-anchor="end">#12-34412</text><g fill="none" stroke="#e00" stroke-width="3"><ellipse cx="150" cy="305" rx="140" ry="22"/><ellipse cx="236" cy="405" rx="54" ry="17"/></g><g fill="#e00" font-weight="bold" font-size="13" stroke="#fff" stroke-width="3" paint-order="stroke"><text x="290" y="280" text-anchor="end">2. TOTAL</text><text x="176" y="435">1. Nomor struk</text></g></svg>'+
      '<div id="cstruks"></div>'+
      '<button class="ok" onclick="cKirim()">Tambah Kupon</button><div id="chasil"></div></div>'+cKlaimHtml(r);
@@ -284,7 +285,7 @@ function skHtml(){
    '<li>Pesanan GrabFood/GoFood: 1 kupon untuk tiap kelipatan Rp62.500 dari TOTAL di struk Bakmi Ahok.</li>'+
    '<li>1 struk = 1 kali input. Struk tidak bisa digabung.</li>'+
    '<li>Pesanan GrabFood/GoFood: tambah kupon sendiri pakai nomor & TOTAL di struk Bakmi Ahok yang ada di kantong pesanan, bukan struk/total dari aplikasi Grab/Gojek.</li>'+
-   '<li>Struk bisa diinput maksimal 30 hari sejak tanggal struk.</li>'+
+   '<li>Struk bisa diinput maksimal 30 hari sejak tanggal struk. Khusus struk GrabFood/GoFood: harus diinput di hari itu atau besoknya.</li>'+
    '<li>1 struk hanya bisa dipakai 1 kali, untuk 1 nomor HP.</li>'+
    '<li>Struk yang dibatalkan/direfund tidak mendapat kupon. Kupon yang sudah masuk akan dibatalkan.</li>'+
    '<li>10 kupon = 1 porsi gratis (potongan Rp39.000). Tukar kupon melalui kasir.</li>'+
@@ -477,7 +478,7 @@ function cekStruk(){
 /* ============ OWNER ============ */
 function ownerHome(){
   kasirHome('owner');
-  $('kres').innerHTML='<div class="card"><h2>Cek porsi gratis (Loyverse)</h2><div id="gb">...</div></div><div class="card"><h2>Hari ini</h2><div id="rk">...</div></div>'+
+  $('kres').innerHTML='<div class="card"><h2>🕵️ Porsi gratis 30 hari terakhir</h2><div id="oc">...</div></div><div class="card"><h2>Cek porsi gratis (Loyverse)</h2><div id="gb">...</div></div><div class="card"><h2>Hari ini</h2><div id="rk">...</div></div>'+
    '<div class="card"><h2>Benerin jumlah kupon</h2><div class="muted">Ketik jumlah kupon yang SEHARUSNYA. Sistem otomatis tambah/kurangi selisihnya.</div>'+
    '<label>No HP (harus sudah terdaftar)</label><input id="ohp" type="tel" inputmode="numeric">'+
    '<label>Jumlah kupon seharusnya</label><input id="okupon" type="number" inputmode="numeric" min="0"><label>Alasan (wajib)</label><input id="ocat" placeholder="mis. salah input struk 12-34281">'+
@@ -486,6 +487,13 @@ function ownerHome(){
    '<label>ID transaksi</label><input id="oid"><label>Alasan (wajib)</label><input id="oalasan"><button onclick="oBatal()">Batalkan</button></div>'+
    '<div class="card"><h2>Poster QR</h2><div class="muted">Link halaman customer:</div><pre>'+esc(INFO.url)+'</pre>'+
    '<a href="'+esc(INFO.url)+'?p=poster" target="_blank" rel="noopener"><button class="sec">Buka poster QR untuk dicetak</button></a></div>';
+  call('apiOwnerCurang',[PIN],function(r){
+    var L=r.list||[];
+    $('oc').innerHTML=(r.curiga?'<div class="warn err"><b>⚠️ '+r.curiga+' tukar perlu dicek</b> (WA/telpon nomornya, cek CCTV)</div>':'<div class="warn good">Tidak ada yang mencurigakan ✔</div>')+
+      (L.length?L.map(function(x){var a=x.asal,src=[];if(a.ojol)src.push('Grab/GoFood '+a.ojol);if(a.dine)src.push('dine in '+a.dine);if(a.manual)src.push('manual kasir '+a.manual);if(a.lama)src.push('kupon lama '+a.lama);
+        return '<div style="border-top:1px solid #eee;padding:8px 0;font-size:14px">'+(x.tanda.length?'⚠️ ':'')+'<b>'+esc(x.nama)+'</b> '+esc(x.hp)+' · '+x.porsi+' porsi<br><span class="muted">'+esc(x.waktu)+' · kasir '+esc(x.kasir)+' · daftar '+esc(x.daftar)+'<br>Asal kupon: '+esc(src.join(', ')||'-')+'</span>'+
+          (x.tanda.length?'<div style="color:#8c1d18">'+x.tanda.map(esc).join('<br>')+'</div>':'')+'</div>';}).join('')+(r.total>L.length?'<div class="muted">+'+(r.total-L.length)+' lainnya</div>':''):'<div class="muted">Belum ada porsi gratis.</div>');
+  },true);
   call('apiOwnerRingkasan',[PIN],function(r){
     var gb=r.gratisBelum||[];
     $('gb').innerHTML=gb.length?'<div class="warn err"><b>'+gb.length+' struk gratis BELUM dipotong kuponnya:</b><table>'+gb.map(function(x){return '<tr><td>#'+esc(x.no)+'</td><td>'+esc(x.waktu)+'</td><td>'+x.porsi+' porsi</td><td>'+esc(x.kasir)+'</td></tr>';}).join('')+'</table>Minta kasir input di menu Tukar kupon (pakai No HP customer), atau refund di Loyverse.</div>'
