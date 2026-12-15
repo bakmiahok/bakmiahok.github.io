@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b15';
+var BUILD='b16';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -169,7 +169,8 @@ function cKlaim(){
 function cTukarHtml(r){
   if(r.minta) return '<div class="card center" style="border:3px solid #1e7d32"><h2>🎁 Permintaan tukar terkirim</h2>'+
     '<div class="big" style="font-size:30px">'+r.minta.porsi+' porsi gratis</div><div><b>'+esc(r.nama)+'</b> • '+esc(r.hp)+'</div>'+
-    '<div class="warn good">Tunjukkan layar ini ke kasir saat pesan.<br>'+r.minta.kupon+' kupon dipotong setelah kasir approve.<br>Berlaku sampai jam '+esc(r.minta.sampai)+'.</div></div>'+ojolHtml(r);
+    '<div class="muted">'+r.minta.kupon+' kupon dipotong setelah kasir approve. Berlaku sampai jam '+esc(r.minta.sampai)+'.</div></div>'+
+    '<div class="card"><h2>🏪 Makan di tempat / bawa pulang</h2><div class="warn good" style="font-size:17px"><b>Tunjukkan layar ini ke kasir saat pesan.</b></div></div>'+ojolHtml(r);
   if(r.porsiBisa>0){
     var o='';for(var i=1;i<=Math.min(5,r.porsiBisa);i++) o+='<option value="'+i+'">'+i+' porsi ('+(i*r.kuponPerPorsi)+' kupon)</option>';
     return '<div class="card"><h2>🎁 Tukar kupon</h2><div class="muted">Pencet tombol ini saat mau pesan di kasir. Kupon dipotong setelah kasir memberikan porsi gratisnya.<br>Pesan lewat GrabFood/GoFood? Pencet juga, nanti muncul petunjuknya.</div>'+
@@ -181,7 +182,7 @@ var WA_TOKO='62819870138';
 function ojolHtml(r){
   function wa(app){var msg='Halo Bakmi Ahok, saya mau tukar kupon '+r.minta.porsi+' porsi gratis.\nNo HP: '+r.hp+'\nOrder lewat: '+app+'\nAtas nama (di aplikasi): ';
     return '<a href="https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block;margin-top:8px"><button class="ok">💬 WA – pesan lewat '+app+'</button></a>';}
-  return '<div class="card"><h2>🛵 Pesan lewat GrabFood / GoFood?</h2><ol style="padding-left:20px;line-height:1.6;margin:6px 0">'+
+  return '<div class="card"><h2>🛵 GrabFood / GoFood</h2><ol style="padding-left:20px;line-height:1.6;margin:6px 0">'+
     '<li>Pesan di GrabFood / GoFood, tulis catatan <b>"TUKAR KUPON"</b> di pesanan.</li>'+
     '<li>Pencet tombol WA sesuai aplikasi yang kamu pakai, lalu isi atas nama siapa.</li>'+
     '<li>Kasir membalas & menyertakan porsi gratis di pesanan kamu, lalu kupon dipotong.</li></ol>'+
