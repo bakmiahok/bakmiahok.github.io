@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b43';
+var BUILD='b44';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -219,8 +219,9 @@ function isiTeks(m){return m.item&&m.item.length?m.item.map(function(x){return '
 var WA_TOKO='62819870138';
 function viaHtml(r){
   var via=''; try{via=localStorage.getItem('via_'+r.minta.id)||'';}catch(e){}
-  var dine='<div class="card"><h2>🏪 Dine in / ambil sendiri</h2><div class="warn good" style="font-size:17px"><b>Tunjukkan layar ini ke kasir saat pesan.</b></div></div>';
+  var dine='<div class="card"><h2>🏪 Pesan di kasir (makan di sini / bungkus)</h2><div class="warn good" style="font-size:17px"><b>Tunjukkan layar ini ke kasir saat pesan.</b></div></div>';
   if(via==='DINE') return dine;
+  if(via==='AMBIL') return ambilHtml(r);
   if(via==='GrabFood'||via==='GoFood') return ojolHtml(r,via);
   return dine+ojolHtml(r);
 }
@@ -230,6 +231,15 @@ function pilihPop(judul,opsi){
   opsi.forEach(function(x){var b=document.createElement('button'); b.textContent=x.t; if(x.c) b.className=x.c; b.style.marginTop='10px'; b.onclick=function(){document.body.removeChild(o); if(x.f) x.f();}; c.appendChild(b);});
   o.appendChild(c); document.body.appendChild(o);
 }
+function ambilHtml(r){
+  var n=nBakmi(r);
+  return '<div class="card"><h2>📱 Pesan dulu, ambil sendiri</h2><ol style="padding-left:20px;line-height:1.6;margin:6px 0">'+
+    '<li>'+(n?'Pilih isi bakmi, lalu pencet':'Pencet')+' tombol WA di bawah dan tulis jam ambilnya.</li>'+
+    '<li>Kasir menyiapkan pesanan kamu.</li>'+
+    '<li>Saat ambil, <b>tunjukkan layar ini ke kasir</b>. Kupon dipotong setelah kasir memberikan menunya.</li></ol>'+
+    menuHtml(r,'Ambil sendiri')+'</div>';
+}
+function waLabel(app){return app==='Ambil sendiri'?'💬 WA – kirim pesanan':'💬 WA – pesan lewat '+app;}
 function ojolHtml(r,app){
   function wa(app){var msg='Halo Bakmi Ahok, saya mau tukar kupon ('+r.minta.kupon+' kupon):\n'+isiTeks(r.minta)+'\n\nNo HP: '+r.hp+'\n\nOrder lewat: '+app+'\n\nAtas nama (di aplikasi): ';
     return '<a href="https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block;margin-top:8px"><button class="ok">💬 WA – pesan lewat '+app+'</button></a>';}
@@ -244,7 +254,7 @@ function nBakmi(r){return (r.minta.item||[]).reduce(function(a,x){return a+(x.b?
 function unitBakmi(r){var u=[];(r.minta.item||[]).forEach(function(x){if(x.b)for(var j=0;j<x.q;j++)u.push(x.n);});return u;}
 function menuHtml(r,app){
   OJOL_R=r; var U=unitBakmi(r), n=U.length, h='';
-  if(!n) return h+'<button class="ok" style="margin-top:12px" onclick="kirimWA(\''+app+'\')">💬 WA – pesan lewat '+app+'</button>';
+  if(!n) return h+'<button class="ok" style="margin-top:12px" onclick="kirimWA(\''+app+'\')">'+waLabel(app)+'</button>';
   h='<div style="margin-top:10px"><b>Pilih isi bakmi gratis kamu:</b></div>';
   function cek(pre,i,l,on){return l.map(function(x,k){return '<label style="display:inline-flex;align-items:center;gap:6px;margin:4px 14px 4px 0;font-size:16px;color:#2b1d0e"><input type="checkbox" id="'+pre+i+'_'+k+'"'+(on?' checked':'')+' style="width:20px;height:20px;margin:0">'+x+'</label>';}).join('');}
   function sel(id,l){return '<select id="'+id+'">'+l.map(function(x){return '<option>'+x+'</option>';}).join('')+'</select>';}
@@ -253,7 +263,7 @@ function menuHtml(r,app){
     h+='<div id="mp'+i+'" style="border:1px solid #e6d8c6;border-radius:12px;padding:6px 12px 12px;margin-top:10px'+(i>1?';display:none':'')+'">'+(n>1?'<b id="mpj'+i+'">'+(i===1?'Semua bakmi':'Bakmi '+i+' – '+esc(U[i-1]))+'</b>':'')+
       '<label>Bakmi</label>'+sel('mb'+i,MENU_BAKMI)+'<label>Daging</label>'+cek('md',i,MENU_DAGING,false)+'<label>Sayur</label>'+cek('ms',i,MENU_SAYUR,true)+'</div>';
   }
-  return h+'<button class="ok" style="margin-top:12px" onclick="kirimWA(\''+app+'\')">💬 WA – pesan lewat '+app+'</button>';
+  return h+'<button class="ok" style="margin-top:12px" onclick="kirimWA(\''+app+'\')">'+waLabel(app)+'</button>';
 }
 function menuSama(){
   var sama=$('msama').checked, U=unitBakmi(OJOL_R), n=U.length;
@@ -272,7 +282,7 @@ function kirimWA(app){
     pw.push((lb?'*'+lb.toUpperCase()+'*\n':'')+isi.join('\n'));
     p.push((lb?'<u>'+esc(lb)+'</u><br>':'')+isi.map(esc).join('<br>'));
   }
-  var msg='Halo Bakmi Ahok, saya mau tukar kupon ('+r.minta.kupon+' kupon):\n'+isiTeks(r.minta)+'\n\nNo HP: '+r.hp+'\n\nOrder lewat: *'+app+'*'+(pw.length?'\n\nIsi bakmi:\n'+pw.join('\n\n'):'')+'\n\nAtas nama (di aplikasi): ';
+  var msg='Halo Bakmi Ahok, saya mau tukar kupon ('+r.minta.kupon+' kupon):\n'+isiTeks(r.minta)+'\n\nNo HP: '+r.hp+'\n\nOrder lewat: *'+app+'*'+(pw.length?'\n\nIsi bakmi:\n'+pw.join('\n\n'):'')+(app==='Ambil sendiri'?'\n\nAmbil jam: ':'\n\nAtas nama (di aplikasi): ');
   var url='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg);
   pilihPop('Rekap tukar kupon</h2><div style="line-height:1.6;margin-bottom:6px">'+isiHtml(r.minta).replace(/<div class="muted"[^>]*>/,' • ').replace('</div>','')+' • '+esc(app)+(p.length?'<div style="margin-top:6px"><b>'+p.join('<br><br>')+'</b></div>':'')+'</div><h2 style="display:none">',[
     {t:'💬 Benar, kirim ke WA',c:'ok',f:function(){location.href=url;}},{t:'Ubah pilihan',c:'sec'}]);
@@ -284,7 +294,8 @@ function cMintaTukar(){
   var ringkas=it.map(function(x){return x.q+'x '+esc(x.n);}).join('<br>');
   function kirim(via){call('apiMintaTukar',[$('hp').value,it],function(r){try{if(r.minta) localStorage.setItem('via_'+r.minta.id,via);}catch(e){} custTampil(r);window.scrollTo({top:0,behavior:'smooth'});});}
   pilihPop('Tukar '+t.k+' kupon:<br><span style="font-size:17px">'+ringkas+'</span><br>Pesan lewat mana?',[
-    {t:'🏪 Dine in / ambil sendiri',c:'ok',f:function(){kirim('DINE');}},
+    {t:'🏪 Pesan di kasir (makan di sini / bungkus)',c:'ok',f:function(){kirim('DINE');}},
+    {t:'📱 Pesan dulu lewat WA, ambil sendiri',c:'ok',f:function(){kirim('AMBIL');}},
     {t:'🛵 GrabFood / GoFood',c:'ok',f:function(){pilihPop('Pakai aplikasi apa?',[{t:'GrabFood',c:'ok',f:function(){kirim('GrabFood');}},{t:'GoFood',c:'ok',f:function(){kirim('GoFood');}},{t:'Batal',c:'sec'}]);}},
     {t:'Batal',c:'sec'}]);
 }
@@ -330,7 +341,7 @@ function skHtml(){
    '<li>1 struk hanya bisa diinput 1 kali, untuk 1 nomor HP, dan tidak bisa digabung dengan struk lain.</li>'+
    '<li>Struk harus diinput maksimal 3 hari setelah tanggal struk. Contoh: struk tanggal 16 bisa diinput sampai tanggal 19.</li>'+
    '<li>Struk yang dibatalkan/refund tidak dapat kupon. Kupon yang sudah masuk akan dibatalkan.</li>'+
-   '<li>Kupon bisa ditukar dengan menu gratis sesuai daftar di tab Tukar (contoh: Bakmi porsi biasa 10 kupon, porsi jumbo 13 kupon). Makan di tempat / bungkus: pilih menu & pencet Tukar di web, lalu tunjukkan layarnya ke kasir.</li>'+
+   '<li>Kupon bisa ditukar dengan menu gratis sesuai daftar di tab Tukar (contoh: Bakmi porsi biasa 10 kupon, porsi jumbo 13 kupon). Makan di tempat / bungkus: pilih menu & pencet Tukar di web, lalu tunjukkan layarnya ke kasir. Masih di jalan? Pilih "Pesan dulu lewat WA, ambil sendiri".</li>'+
    '<li>Tukar kupon lewat GrabFood: pencet Tukar di web Bakmi Ahok, pesan lewat GrabFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Tukar kupon lewat GoFood: pencet Tukar di web Bakmi Ahok, pesan lewat GoFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Kupon berlaku 1 tahun sejak didapat.</li>'+
