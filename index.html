@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b47';
+var BUILD='b48';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -210,7 +210,7 @@ function minKupon(r){var K=r.katalog||[];return K.length?Math.min.apply(null,K.m
 function tkTotal(){var K=_CR.katalog||[],k=0,q=0;for(var i in TK){k+=TK[i]*K[i].k;q+=TK[i];}return {k:k,q:q};}
 function tkUbah(i,d){
   var K=_CR.katalog, n=(TK[i]||0)+d; if(n<0) return;
-  if(d>0){var t=tkTotal(); if(t.q>=5){toast('Maksimal 5 item sekali tukar');return;} if(t.k+K[i].k>_CR.saldo){toast('Kupon tidak cukup');return;}}
+  if(d>0){var t=tkTotal(); if(t.k+K[i].k>_CR.saldo){toast('Kupon tidak cukup');return;}}
   TK[i]=n; if(!n) delete TK[i]; $('tq'+i).textContent=n;
   var t=tkTotal(), sisa=_CR.saldo-t.k;
   K.forEach(function(x,j){var abu=x.k>sisa&&!TK[j]; $('tr'+j).style.opacity=abu?'.4':''; $('tp'+j).disabled=x.k>sisa;});
