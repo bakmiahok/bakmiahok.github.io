@@ -52,11 +52,24 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b36';
-(function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
+var BUILD='b37';
+/* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
+function sibukIsi(){try{
+  var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  if(document.querySelector('[data-pop]')) return true;
+  var b=document.getElementById('busy'); if(b&&b.style.display==='flex') return true;
+  return Array.prototype.some.call(document.querySelectorAll('input,textarea,select'),function(i){
+    if(!i.offsetParent||i.id==='hp'||i.type==='hidden'||i.type==='checkbox'||i.type==='radio') return false;
+    return i.tagName==='SELECT'||String(i.value||'').trim()!=='';});
+}catch(e){return false;}}
+function cekVersi(awal){try{if(!awal&&document.hidden) return;
+  fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
+  if(!awal&&sibukIsi()) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
-}).catch(function(){});}catch(e){}})();
+}).catch(function(){});}catch(e){}}
+cekVersi(true); setInterval(function(){cekVersi(false);},60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden) cekVersi(false);});
 var SELF=location.origin+location.pathname;
 var DEV=(function(){try{var d=localStorage.getItem('ahok_dev');if(!d){d='D'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('ahok_dev',d);}return d;}catch(e){return '';}})();
 function call(fn,args,cb,quiet){
@@ -189,7 +202,7 @@ function viaHtml(r){
   return dine+ojolHtml(r);
 }
 function pilihPop(judul,opsi){
-  var o=document.createElement('div'); o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px';
+  var o=document.createElement('div'); o.setAttribute('data-pop','1'); o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px';
   var c=document.createElement('div'); c.className='card'; c.style.cssText='max-width:420px;width:100%;margin:0'; c.innerHTML='<h2 style="margin-top:0">'+judul+'</h2>';
   opsi.forEach(function(x){var b=document.createElement('button'); b.textContent=x.t; if(x.c) b.className=x.c; b.style.marginTop='10px'; b.onclick=function(){document.body.removeChild(o); if(x.f) x.f();}; c.appendChild(b);});
   o.appendChild(c); document.body.appendChild(o);
