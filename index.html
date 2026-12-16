@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b41';
+var BUILD='b42';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -371,7 +371,7 @@ function kPoll(){
     if(key!==ANTRI_KEY&&$('antri')){ANTRI_KEY=key;$('antri').innerHTML=l.length?'':'<div class="card center muted">Belum ada permintaan dari customer.<br>Halaman ini otomatis cek tiap 15 detik.</div>';$('antri').innerHTML+=l.map(function(x,i){
       if(x.jenis==='ULTAH') return '<div class="card" id="uc_'+x.id+'" style="border:3px solid #db2777;background:#fdf2f8"><div style="display:inline-block;background:#db2777;color:#fff;border-radius:8px;padding:3px 10px;font-weight:bold;font-size:14px">#'+(i+1)+' \u2022 BAKMI ULTAH</div><h2 style="margin:6px 0">\uD83C\uDF82 '+esc(x.nama)+'</h2>'+
         '<div>'+esc(x.hp)+' \u2022 <b>1 porsi gratis ulang tahun</b> \u2022 jam '+esc(x.jam)+'</div>'+
-        '<div class="muted">Berikan 1 porsi bakmi gratis (bukan pakai diskon Loyalty Program), lalu tekan Approve.</div>'+
+        '<div class="muted">Di Loyverse pasang diskon <b>BIRTHDAY TREAT</b> di 1 porsi bakmi (bukan Loyalty Program), lalu tekan Approve.</div>'+
         '<div class="row"><button class="ok" onclick="kApproveUltah(\''+x.id+'\')">\u2714 Approve</button><button class="sec" onclick="kTolak(\''+x.id+'\')">Tolak</button></div></div>';
       if(x.jenis==='KLAIM') return '<div class="card" style="border:3px solid #1e5aa8;background:#eef4ff"><div style="display:inline-block;background:#1e5aa8;color:#fff;border-radius:8px;padding:3px 10px;font-weight:bold;font-size:14px">#'+(i+1)+' • UPDATE KUPON LAMA</div><h2 style="margin:6px 0">📲 '+esc(x.nama)+'</h2>'+
         '<div>'+esc(x.hp)+' • minta <b>'+x.kupon+' kupon</b> • jam '+esc(x.jam)+'</div>'+
