@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b53';
+var BUILD='b54';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -100,7 +100,7 @@ function custBingkai(){
   var maps=I.maps||(I.alamat?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(I.toko+' '+I.alamat):''), f=[];
   if(I.alamat) f.push('📍 '+(maps?'<a href="'+esc(maps)+'" target="_blank" rel="noopener">'+esc(I.alamat)+'</a>':esc(I.alamat)));
   if(I.jam) f.push('🕒 '+esc(I.jam));
-  if(I.ig) f.push('📷 <a href="https://instagram.com/'+encodeURIComponent(I.ig)+'" target="_blank" rel="noopener">@'+esc(I.ig)+'</a>');
+  if(I.ig) f.push('<svg width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="1" y="1" width="22" height="22" rx="6.5" fill="url(#igg)"/><rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="#fff"/></svg> <a href="https://instagram.com/'+encodeURIComponent(I.ig)+'" target="_blank" rel="noopener">@'+esc(I.ig)+'</a>');
   f.push('Ada kendala? <a href="https://wa.me/'+WA_TOKO+'" target="_blank" rel="noopener">WA kami</a>');
   $('foot').innerHTML='<div class="muted" style="text-align:center;font-size:13px;line-height:1.8;margin:18px 0 28px">'+f.join('<br>')+'</div>';
 }
