@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b39';
+var BUILD='b40';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -413,7 +413,7 @@ function kasirHome(tab){
     (ME.peran==='OWNER'?'<button'+c('owner')+' onclick="ownerHome()">Owner</button>':'')+'<button class="sec" onclick="logout()">Keluar</button></div>';
   $('app').innerHTML='<h1>Kasir '+esc(INFO.toko)+'</h1><div class="muted">Login: '+esc(ME.nama)+' ('+ME.peran+')</div>'+tabs+
    (tab==='cust'?'<div class="card"><label>Nomor HP customer</label><div class="row"><input id="khp" type="tel" inputmode="numeric" placeholder="08..." onkeydown="if(event.key===\'Enter\')cari()">'+
-   '</div><button onclick="cari()">Cari</button></div>':'')+(tab==='antri'?'<div id="ultahHr"></div><div id="hasil"></div><div id="antri"><div class="card center muted">Memuat...</div></div>':'')+'<div id="kres"></div>';
+   '</div><button onclick="cari()">Cari</button></div>':'')+(tab==='antri'?'<div id="hasil"></div><div id="antri"><div class="card center muted">Memuat...</div></div><div id="ultahHr"></div>':'')+'<div id="kres"></div>';
   ANTRI_KEY=null; kPoll();
   if(tab==='cust') $('khp').focus();
   if(tab==='antri') ultahHr();
@@ -426,7 +426,9 @@ function ultahHr(){
   call('apiKasirUltahHariIni',[PIN],function(r){
     var L=r.list||[],el=$('ultahHr'); if(!el) return;
     if(!L.length){el.innerHTML='';return;}
-    el.innerHTML='<div class="card" style="border:3px solid #d97706;background:#fff7e6"><h2 style="margin-top:0">\uD83C\uDF82 Ulang tahun hari ini ('+L.length+')</h2><div class="muted">Kirim ucapan + undangan makan gratis lewat WA (mulai jam 7 pagi).</div>'+
+    var belum=L.filter(function(x){return !localStorage.getItem('ultahWA_'+r.tgl+'_'+x.wa);}).length;
+    if(!belum&&!window.ULTAH_BUKA){el.innerHTML='<div class="card muted" style="cursor:pointer;padding:10px 14px" onclick="ULTAH_BUKA=1;ultahHr()">\uD83C\uDF82 Ulang tahun hari ini: '+L.length+' (semua ucapan sudah dikirim) \u2022 <u>lihat</u></div>';return;}
+    el.innerHTML=(belum?'':'<div class="muted" style="text-align:right;cursor:pointer;margin:4px 2px" onclick="ULTAH_BUKA=0;ultahHr()"><u>tutup</u></div>')+'<div class="card" style="border:3px solid #d97706;background:#fff7e6"><h2 style="margin-top:0">\uD83C\uDF82 Ulang tahun hari ini ('+L.length+')</h2><div class="muted">Kirim ucapan + undangan makan gratis lewat WA (mulai jam 7 pagi).</div>'+
       L.map(function(x){var k='ultahWA_'+r.tgl+'_'+x.wa,sd=localStorage.getItem(k);
         return '<div style="border-top:1px solid #f0d9b5;padding:8px 0"><b>'+esc(x.nama)+'</b> \u00b7 '+esc(x.hp)+' \u00b7 '+x.umur+' th'+(x.sudah?' <span class="muted">(promo ultah sudah dipakai)</span>':'')+
           '<a href="https://wa.me/'+esc(x.wa)+'?text='+encodeURIComponent(pesanUltah(x.nama))+'" target="_blank" rel="noopener" onclick="localStorage.setItem(\''+k+'\',\'1\');setTimeout(ultahHr,500)"><button class="'+(sd?'sec':'ok')+' small" style="display:block;width:100%">'+(sd?'\u2713 Sudah dikirim (kirim lagi)':'Kirim ucapan WA')+'</button></a></div>';}).join('')+'</div>';
