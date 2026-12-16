@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b44';
+var BUILD='b45';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -219,7 +219,7 @@ function isiTeks(m){return m.item&&m.item.length?m.item.map(function(x){return '
 var WA_TOKO='62819870138';
 function viaHtml(r){
   var via=''; try{via=localStorage.getItem('via_'+r.minta.id)||'';}catch(e){}
-  var dine='<div class="card"><h2>🏪 Pesan di kasir (makan di sini / bungkus)</h2><div class="warn good" style="font-size:17px"><b>Tunjukkan layar ini ke kasir saat pesan.</b></div></div>';
+  var dine='<div class="card"><h2>🏪 Makan di tempat / bungkus</h2><div class="warn good" style="font-size:17px"><b>Tunjukkan layar ini ke kasir saat pesan.</b></div></div>';
   if(via==='DINE') return dine;
   if(via==='AMBIL') return ambilHtml(r);
   if(via==='GrabFood'||via==='GoFood') return ojolHtml(r,via);
@@ -294,8 +294,7 @@ function cMintaTukar(){
   var ringkas=it.map(function(x){return x.q+'x '+esc(x.n);}).join('<br>');
   function kirim(via){call('apiMintaTukar',[$('hp').value,it],function(r){try{if(r.minta) localStorage.setItem('via_'+r.minta.id,via);}catch(e){} custTampil(r);window.scrollTo({top:0,behavior:'smooth'});});}
   pilihPop('Tukar '+t.k+' kupon:<br><span style="font-size:17px">'+ringkas+'</span><br>Pesan lewat mana?',[
-    {t:'🏪 Pesan di kasir (makan di sini / bungkus)',c:'ok',f:function(){kirim('DINE');}},
-    {t:'📱 Pesan dulu lewat WA, ambil sendiri',c:'ok',f:function(){kirim('AMBIL');}},
+    {t:'🏪 Makan di tempat / bungkus',c:'ok',f:function(){kirim('DINE');}},
     {t:'🛵 GrabFood / GoFood',c:'ok',f:function(){pilihPop('Pakai aplikasi apa?',[{t:'GrabFood',c:'ok',f:function(){kirim('GrabFood');}},{t:'GoFood',c:'ok',f:function(){kirim('GoFood');}},{t:'Batal',c:'sec'}]);}},
     {t:'Batal',c:'sec'}]);
 }
@@ -341,7 +340,7 @@ function skHtml(){
    '<li>1 struk hanya bisa diinput 1 kali, untuk 1 nomor HP, dan tidak bisa digabung dengan struk lain.</li>'+
    '<li>Struk harus diinput maksimal 3 hari setelah tanggal struk. Contoh: struk tanggal 16 bisa diinput sampai tanggal 19.</li>'+
    '<li>Struk yang dibatalkan/refund tidak dapat kupon. Kupon yang sudah masuk akan dibatalkan.</li>'+
-   '<li>Kupon bisa ditukar dengan menu gratis sesuai daftar di tab Tukar (contoh: Bakmi porsi biasa 10 kupon, porsi jumbo 13 kupon). Makan di tempat / bungkus: pilih menu & pencet Tukar di web, lalu tunjukkan layarnya ke kasir. Masih di jalan? Pilih "Pesan dulu lewat WA, ambil sendiri".</li>'+
+   '<li>Kupon bisa ditukar dengan menu gratis sesuai daftar di tab Tukar (contoh: Bakmi porsi biasa 10 kupon, porsi jumbo 13 kupon). Makan di tempat / bungkus: pilih menu & pencet Tukar di web, lalu tunjukkan layarnya ke kasir.</li>'+
    '<li>Tukar kupon lewat GrabFood: pencet Tukar di web Bakmi Ahok, pesan lewat GrabFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Tukar kupon lewat GoFood: pencet Tukar di web Bakmi Ahok, pesan lewat GoFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Kupon berlaku 1 tahun sejak didapat.</li>'+
