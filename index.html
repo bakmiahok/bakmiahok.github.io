@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b42';
+var BUILD='b43';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -440,16 +440,21 @@ function pesanUltah(nama){
   var n=String(nama||'').trim().split(/\s+/)[0]||'';
   return 'Selamat ulang tahun, Kak *'+n+'*! \uD83C\uDF89\uD83C\uDF82\n\nSemoga sehat, bahagia, dan lancar semuanya ya.\n\nSpesial hari ini, '+INFO.toko+' mengundang Kakak makan *1 porsi GRATIS*, tanpa minimum belanja. Berlaku hanya hari ini, tunjukkan web kupon ke kasir ya \uD83D\uDE4F\n\nDitunggu kedatangannya! \uD83C\uDF5C';
 }
+function ultahKirim(k,wa){
+  localStorage.setItem(k,'1');
+  call('apiKasirUltahTerkirim',[PIN,wa],function(){setTimeout(ultahHr,300);},true);
+}
 function ultahHr(){
   call('apiKasirUltahHariIni',[PIN],function(r){
     var L=r.list||[],el=$('ultahHr'); if(!el) return;
     if(!L.length){el.innerHTML='';return;}
-    var belum=L.filter(function(x){return !localStorage.getItem('ultahWA_'+r.tgl+'_'+x.wa);}).length;
+    L.forEach(function(x){if(!x.terkirim&&localStorage.getItem('ultahWA_'+r.tgl+'_'+x.wa)) call('apiKasirUltahTerkirim',[PIN,x.wa],function(){},true);});
+    var belum=L.filter(function(x){return !x.terkirim&&!localStorage.getItem('ultahWA_'+r.tgl+'_'+x.wa);}).length;
     if(!belum&&!window.ULTAH_BUKA){el.innerHTML='<div class="card muted" style="cursor:pointer;padding:10px 14px" onclick="ULTAH_BUKA=1;ultahHr()">\uD83C\uDF82 Ulang tahun hari ini: '+L.length+' (semua ucapan sudah dikirim) \u2022 <u>lihat</u></div>';return;}
     el.innerHTML=(belum?'':'<div class="muted" style="text-align:right;cursor:pointer;margin:4px 2px" onclick="ULTAH_BUKA=0;ultahHr()"><u>tutup</u></div>')+'<div class="card" style="border:3px solid #d97706;background:#fff7e6"><h2 style="margin-top:0">\uD83C\uDF82 Ulang tahun hari ini ('+L.length+')</h2><div class="muted">Kirim ucapan + undangan makan gratis lewat WA (mulai jam 7 pagi).</div>'+
-      L.map(function(x){var k='ultahWA_'+r.tgl+'_'+x.wa,sd=localStorage.getItem(k);
+      L.map(function(x){var k='ultahWA_'+r.tgl+'_'+x.wa,sd=x.terkirim||localStorage.getItem(k);
         return '<div style="border-top:1px solid #f0d9b5;padding:8px 0"><b>'+esc(x.nama)+'</b> \u00b7 '+esc(x.hp)+' \u00b7 '+x.umur+' th'+(x.sudah?' <span class="muted">(promo ultah sudah dipakai)</span>':'')+
-          '<a href="https://wa.me/'+esc(x.wa)+'?text='+encodeURIComponent(pesanUltah(x.nama))+'" target="_blank" rel="noopener" onclick="localStorage.setItem(\''+k+'\',\'1\');setTimeout(ultahHr,500)"><button class="'+(sd?'sec':'ok')+' small" style="display:block;width:100%">'+(sd?'\u2713 Sudah dikirim (kirim lagi)':'Kirim ucapan WA')+'</button></a></div>';}).join('')+'</div>';
+          (x.terkirim?'<div class="muted" style="font-size:13px">Terkirim oleh '+esc(x.terkirim)+'</div>':'')+'<a href="https://wa.me/'+esc(x.wa)+'?text='+encodeURIComponent(pesanUltah(x.nama))+'" target="_blank" rel="noopener" onclick="ultahKirim(\''+k+'\',\''+x.wa+'\')"><button class="'+(sd?'sec':'ok')+' small" style="display:block;width:100%">'+(sd?'\u2713 Sudah dikirim (kirim lagi)':'Kirim ucapan WA')+'</button></a></div>';}).join('')+'</div>';
   },true);
 }
 function cari(hp){
