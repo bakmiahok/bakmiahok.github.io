@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b45';
+var BUILD='b46';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -252,16 +252,21 @@ function ojolHtml(r,app){
 var MENU_BAKMI=['Bakmi Kecil','Bakmi Lebar','Bakmi Karet','Shirataki','Bihun','Kwetiau'], MENU_DAGING=['Ayam Paha','Ayam Dada','Babi','Lapchiong'], MENU_SAYUR=['Caisim','Daun Bawang','Toge'], OJOL_R=null;
 function nBakmi(r){return (r.minta.item||[]).reduce(function(a,x){return a+(x.b?x.q:0);},0);}
 function unitBakmi(r){var u=[];(r.minta.item||[]).forEach(function(x){if(x.b)for(var j=0;j<x.q;j++)u.push(x.n);});return u;}
+/* 'h' = menu hemat: bakmi tanpa shirataki, tanpa pilihan daging */
+function unitHemat(r){var u=[];(r.minta.item||[]).forEach(function(x){if(x.b)for(var j=0;j<x.q;j++)u.push(x.b==='h');});return u;}
+function bolehSama(r){var H=unitHemat(r);return H.every(function(x){return x===H[0];});}
 function menuHtml(r,app){
   OJOL_R=r; var U=unitBakmi(r), n=U.length, h='';
   if(!n) return h+'<button class="ok" style="margin-top:12px" onclick="kirimWA(\''+app+'\')">'+waLabel(app)+'</button>';
   h='<div style="margin-top:10px"><b>Pilih isi bakmi gratis kamu:</b></div>';
   function cek(pre,i,l,on){return l.map(function(x,k){return '<label style="display:inline-flex;align-items:center;gap:6px;margin:4px 14px 4px 0;font-size:16px;color:#2b1d0e"><input type="checkbox" id="'+pre+i+'_'+k+'"'+(on?' checked':'')+' style="width:20px;height:20px;margin:0">'+x+'</label>';}).join('');}
   function sel(id,l){return '<select id="'+id+'">'+l.map(function(x){return '<option>'+x+'</option>';}).join('')+'</select>';}
-  if(n>1) h+='<label style="display:flex;align-items:center;gap:8px;font-size:16px;color:#2b1d0e"><input type="checkbox" id="msama" checked onchange="menuSama()" style="width:20px;height:20px;margin:0">Semua '+n+' bakmi isinya sama</label>';
+  var H=unitHemat(r), bs=n>1&&bolehSama(r);
+  if(bs) h+='<label style="display:flex;align-items:center;gap:8px;font-size:16px;color:#2b1d0e"><input type="checkbox" id="msama" checked onchange="menuSama()" style="width:20px;height:20px;margin:0">Semua '+n+' bakmi isinya sama</label>';
   for(var i=1;i<=n;i++){
-    h+='<div id="mp'+i+'" style="border:1px solid #e6d8c6;border-radius:12px;padding:6px 12px 12px;margin-top:10px'+(i>1?';display:none':'')+'">'+(n>1?'<b id="mpj'+i+'">'+(i===1?'Semua bakmi':'Bakmi '+i+' – '+esc(U[i-1]))+'</b>':'')+
-      '<label>Bakmi</label>'+sel('mb'+i,MENU_BAKMI)+'<label>Daging</label>'+cek('md',i,MENU_DAGING,false)+'<label>Sayur</label>'+cek('ms',i,MENU_SAYUR,true)+'</div>';
+    var hm=H[i-1], MB=hm?MENU_BAKMI.filter(function(x){return x!=='Shirataki';}):MENU_BAKMI;
+    h+='<div id="mp'+i+'" style="border:1px solid #e6d8c6;border-radius:12px;padding:6px 12px 12px;margin-top:10px'+(i>1&&bs?';display:none':'')+'">'+(n>1?'<b id="mpj'+i+'">'+(i===1&&bs?'Semua bakmi':'Bakmi '+i+' – '+esc(U[i-1]))+'</b>':'')+
+      '<label>Bakmi</label>'+sel('mb'+i,MB)+(hm?'':'<label>Daging</label>'+cek('md',i,MENU_DAGING,false))+'<label>Sayur</label>'+cek('ms',i,MENU_SAYUR,true)+'</div>';
   }
   return h+'<button class="ok" style="margin-top:12px" onclick="kirimWA(\''+app+'\')">'+waLabel(app)+'</button>';
 }
@@ -271,14 +276,14 @@ function menuSama(){
   $('mpj1').textContent=sama?'Semua bakmi':'Bakmi 1 – '+U[0];
 }
 function kirimWA(app){
-  var r=OJOL_R, U=unitBakmi(r), n=U.length, p=[], pw=[], sama=n>1&&$('msama').checked;
+  var r=OJOL_R, U=unitBakmi(r), H=unitHemat(r), n=U.length, p=[], pw=[], sama=n>1&&!!$('msama')&&$('msama').checked;
   for(var i=1;i<=(n?(sama?1:n):0);i++){
-    var sy=MENU_SAYUR.filter(function(x,k){return $('ms'+i+'_'+k).checked;}), dg=MENU_DAGING.filter(function(x,k){return $('md'+i+'_'+k).checked;});
-    if(!dg.length){toast('Pilih minimal 1 daging'+(n>1&&!sama?' untuk bakmi '+i:''));return;}
+    var hm=H[i-1], sy=MENU_SAYUR.filter(function(x,k){return $('ms'+i+'_'+k).checked;}), dg=hm?[]:MENU_DAGING.filter(function(x,k){return $('md'+i+'_'+k).checked;});
+    if(!hm&&!dg.length){toast('Pilih minimal 1 daging'+(n>1&&!sama?' untuk bakmi '+i:''));return;}
     var lb=sama?'Semua bakmi ('+n+')':n>1?'Bakmi '+i+' – '+U[i-1]:'';
     var dgT=dg.length===MENU_DAGING.length?'Campur':dg.join(', ');
     var syT=sy.length===MENU_SAYUR.length?'Komplit':sy.length?sy.join(', '):'Tanpa Sayur';
-    var isi=[$('mb'+i).value,'Daging : '+dgT,'Sayur : '+syT];
+    var isi=hm?[$('mb'+i).value,'Sayur : '+syT]:[$('mb'+i).value,'Daging : '+dgT,'Sayur : '+syT];
     pw.push((lb?'*'+lb.toUpperCase()+'*\n':'')+isi.join('\n'));
     p.push((lb?'<u>'+esc(lb)+'</u><br>':'')+isi.map(esc).join('<br>'));
   }
@@ -340,7 +345,7 @@ function skHtml(){
    '<li>1 struk hanya bisa diinput 1 kali, untuk 1 nomor HP, dan tidak bisa digabung dengan struk lain.</li>'+
    '<li>Struk harus diinput maksimal 3 hari setelah tanggal struk. Contoh: struk tanggal 16 bisa diinput sampai tanggal 19.</li>'+
    '<li>Struk yang dibatalkan/refund tidak dapat kupon. Kupon yang sudah masuk akan dibatalkan.</li>'+
-   '<li>Kupon bisa ditukar dengan menu gratis sesuai daftar di tab Tukar (contoh: Bakmi porsi biasa 10 kupon, porsi jumbo 13 kupon). Makan di tempat / bungkus: pilih menu & pencet Tukar di web, lalu tunjukkan layarnya ke kasir.</li>'+
+   '<li>Kupon bisa ditukar dengan menu gratis sesuai daftar di tab Tukar (contoh: Ahok Porsi Biasa 10 kupon, Ahok Porsi Jumbo 13 kupon). Makan di tempat / bungkus: pilih menu & pencet Tukar di web, lalu tunjukkan layarnya ke kasir.</li>'+
    '<li>Tukar kupon lewat GrabFood: pencet Tukar di web Bakmi Ahok, pesan lewat GrabFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Tukar kupon lewat GoFood: pencet Tukar di web Bakmi Ahok, pesan lewat GoFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Kupon berlaku 1 tahun sejak didapat.</li>'+
