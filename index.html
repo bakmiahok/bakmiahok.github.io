@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b51';
+var BUILD='b52';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -106,7 +106,7 @@ function custBingkai(){
 }
 function custHome(){
   var saved=localStorage.getItem('ahok_hp')||'';
-  $('app').innerHTML='<h1>🍜 Kupon '+esc(INFO.toko)+'</h1><div class="muted" style="font-size:15px;line-height:1.5">Kumpulkan kupon tiap belanja<br>1 kupon tiap Rp50.000<br>10 kupon = 1 porsi gratis</div>'+
+  $('app').innerHTML='<h1>🍜 Kupon '+esc(INFO.toko)+'</h1><div class="muted" style="font-size:15px;line-height:1.5">Kumpulkan kupon tiap belanja<br>1 kupon tiap Rp50.000<br>Tukar kupon dengan menu favoritmu</div>'+
    '<div class="card" id="login"><label>Nomor HP</label><input id="hp" type="tel" inputmode="numeric" placeholder="08xxxxxxxxxx" value="'+esc(saved)+'">'+
    '<button onclick="custCek()">Cek / Daftar Kupon</button></div><div id="hpbar"></div><div id="res"></div>';
   if(saved) custCek(true);
@@ -377,7 +377,7 @@ function poster(){
   var qr='https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=10&data='+encodeURIComponent(INFO.url);
   $('app').innerHTML='<div class="poster"><h1 style="font-size:40px">🍜 KUPON '+esc(INFO.toko).toUpperCase()+'</h1>'+
    '<p style="font-size:22px">Scan untuk daftar & cek kupon<br><b>Tanpa install aplikasi</b></p><img src="'+qr+'">'+
-   '<p style="font-size:20px;line-height:1.6"><span style="white-space:nowrap">1 kupon tiap Rp50.000</span><br><span style="white-space:nowrap"><b>10 kupon = 1 porsi gratis</b></span><br>Tambah & tukar kupon langsung dari HP</p>'+
+   '<p style="font-size:20px;line-height:1.6"><span style="white-space:nowrap">1 kupon tiap Rp50.000</span><br><span style="white-space:nowrap"><b>Tukar kupon dengan menu favoritmu</b></span><br>Tambah & tukar kupon langsung dari HP</p>'+
    '<button class="sec" style="width:auto" onclick="window.print()">Cetak</button></div>';
 }
 
