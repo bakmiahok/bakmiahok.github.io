@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b49';
+var BUILD='b50';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -243,7 +243,7 @@ function ambilHtml(r){
 }
 function waLabel(app){return app==='Ambil sendiri'?'💬 WA – kirim pesanan':'💬 WA – pesan lewat '+app;}
 function ojolHtml(r,app){
-  function wa(app){var msg='Halo Bakmi Ahok, saya mau tukar kupon ('+r.minta.kupon+' kupon):\n'+isiTeks(r.minta)+'\n\nNo HP: '+r.hp+'\n\nOrder lewat: '+app+'\n\nAtas nama (di aplikasi): ';
+  function wa(app){var msg='Halo Bakmi Ahok, saya mau tukar kupon ('+r.minta.kupon+' kupon):\n'+isiTeks(r.minta)+'\n\nNo HP: '+r.hp+'\n\nOrder lewat: '+app+'\n\nAtas nama (di aplikasi) :\u00A0';
     return '<a href="https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block;margin-top:8px"><button class="ok">💬 WA – pesan lewat '+app+'</button></a>';}
   return '<div class="card"><h2>🛵 '+(app||'GrabFood / GoFood')+'</h2><ol style="padding-left:20px;line-height:1.6;margin:6px 0">'+
     '<li>Pesan di '+(app||'GrabFood / GoFood')+', tulis catatan <b>"TUKAR KUPON"</b> di pesanan.</li>'+
@@ -290,7 +290,7 @@ function kirimWA(app){
     pw.push((lb?'*'+lb.toUpperCase()+'*\n':'')+isi.join('\n'));
     p.push((lb?'<u>'+esc(lb)+'</u><br>':'')+isi.map(esc).join('<br>'));
   }
-  var msg='Halo Bakmi Ahok, saya mau tukar kupon ('+r.minta.kupon+' kupon):\n'+isiTeks(r.minta)+'\n\nNo HP: '+r.hp+'\n\nOrder lewat: *'+app+'*'+(pw.length?'\n\nIsi bakmi:\n'+pw.join('\n\n'):'')+(app==='Ambil sendiri'?'\n\nAmbil jam: ':'\n\nAtas nama (di aplikasi): ');
+  var msg='Halo Bakmi Ahok, saya mau tukar kupon ('+r.minta.kupon+' kupon):\n'+isiTeks(r.minta)+'\n\nNo HP: '+r.hp+'\n\nOrder lewat: *'+app+'*'+(pw.length?'\n\nIsi bakmi:\n'+pw.join('\n\n'):'')+(app==='Ambil sendiri'?'\n\nAmbil jam :\u00A0':'\n\nAtas nama (di aplikasi) :\u00A0');
   var url='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg);
   pilihPop('Rekap tukar kupon</h2><div style="line-height:1.6;margin-bottom:6px">'+isiHtml(r.minta).replace(/<div class="muted"[^>]*>/,' • ').replace('</div>','')+' • '+esc(app)+(p.length?'<div style="margin-top:6px"><b>'+p.join('<br><br>')+'</b></div>':'')+'</div><h2 style="display:none">',[
     {t:'💬 Benar, kirim ke WA',c:'ok',f:function(){location.href=url;}},{t:'Ubah pilihan',c:'sec'}]);
