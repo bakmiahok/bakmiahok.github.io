@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b46';
+var BUILD='b47';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -200,8 +200,8 @@ function cTukarHtml(r){
     viaHtml(r);
   var K=r.katalog||[], bisa=r.saldo>=minKupon(r); TK={};
   var h='<div class="card"><h2>🎁 Tukar kupon</h2><div class="muted">'+(bisa?'Pilih menu dengan tombol +, lalu pencet Tukar saat mau pesan di kasir. Kupon dipotong setelah kasir memberikan menunya.<br>Pesan lewat GrabFood/GoFood? Pencet juga, nanti muncul petunjuknya.':'Kupon kamu belum cukup. Ini daftar menu yang bisa ditukar nanti:')+'</div>';
-  h+=K.map(function(x,i){return '<div style="display:flex;align-items:center;gap:8px;border-top:1px solid #eee;padding:8px 0"><div style="flex:1"><b>'+esc(x.n)+'</b><div class="muted">'+x.k+' kupon</div></div>'+
-    (bisa?'<button class="sec small" style="width:44px;margin:0" onclick="tkUbah('+i+',-1)">−</button><b id="tq'+i+'" style="min-width:22px;text-align:center">0</b><button class="ok small" style="width:44px;margin:0" onclick="tkUbah('+i+',1)">+</button>':'')+'</div>';}).join('');
+  h+=K.map(function(x,i){return '<div id="tr'+i+'" style="display:flex;align-items:center;gap:8px;border-top:1px solid #eee;padding:8px 0'+(x.k>r.saldo?';opacity:.4':'')+'"><div style="flex:1"><b>'+esc(x.n)+'</b><div class="muted">'+x.k+' kupon</div></div>'+
+    (bisa?'<button class="sec small" style="width:44px;margin:0" onclick="tkUbah('+i+',-1)">−</button><b id="tq'+i+'" style="min-width:22px;text-align:center">0</b><button id="tp'+i+'" class="ok small" style="width:44px;margin:0"'+(x.k>r.saldo?' disabled':'')+' onclick="tkUbah('+i+',1)">+</button>':'')+'</div>';}).join('');
   if(bisa) h+='<div id="tktot" class="warn" style="margin-top:10px">Belum ada menu dipilih</div><button class="ok" onclick="cMintaTukar()">Tukar kupon sekarang</button>';
   return h+'</div>';
 }
@@ -212,7 +212,9 @@ function tkUbah(i,d){
   var K=_CR.katalog, n=(TK[i]||0)+d; if(n<0) return;
   if(d>0){var t=tkTotal(); if(t.q>=5){toast('Maksimal 5 item sekali tukar');return;} if(t.k+K[i].k>_CR.saldo){toast('Kupon tidak cukup');return;}}
   TK[i]=n; if(!n) delete TK[i]; $('tq'+i).textContent=n;
-  var t=tkTotal(); $('tktot').innerHTML=t.q?'Total: <b>'+t.k+' kupon</b> dari '+_CR.saldo+' (sisa '+(_CR.saldo-t.k)+')':'Belum ada menu dipilih';
+  var t=tkTotal(), sisa=_CR.saldo-t.k;
+  K.forEach(function(x,j){var abu=x.k>sisa&&!TK[j]; $('tr'+j).style.opacity=abu?'.4':''; $('tp'+j).disabled=x.k>sisa;});
+  $('tktot').innerHTML=t.q?'Total: <b>'+t.k+' kupon</b> dari '+_CR.saldo+' (sisa '+(_CR.saldo-t.k)+')':'Belum ada menu dipilih';
 }
 function isiHtml(m){return (m.item&&m.item.length?m.item.map(function(x){return x.q+'x '+esc(x.n);}).join('<br>'):esc(m.isi||(m.porsi+' porsi')))+'<div class="muted" style="font-size:15px;font-weight:normal">'+m.kupon+' kupon</div>';}
 function isiTeks(m){return m.item&&m.item.length?m.item.map(function(x){return '- '+x.q+'x '+x.n;}).join('\n'):(m.isi||m.porsi+' porsi');}
@@ -253,7 +255,8 @@ var MENU_BAKMI=['Bakmi Kecil','Bakmi Lebar','Bakmi Karet','Shirataki','Bihun','K
 function nBakmi(r){return (r.minta.item||[]).reduce(function(a,x){return a+(x.b?x.q:0);},0);}
 function unitBakmi(r){var u=[];(r.minta.item||[]).forEach(function(x){if(x.b)for(var j=0;j<x.q;j++)u.push(x.n);});return u;}
 /* 'h' = menu hemat: bakmi tanpa shirataki, tanpa pilihan daging */
-function unitHemat(r){var u=[];(r.minta.item||[]).forEach(function(x){if(x.b)for(var j=0;j<x.q;j++)u.push(x.b==='h');});return u;}
+/* mode isi: true = bakmi+daging+sayur, 'd' = tanpa pilihan daging, 'h' = hemat (tanpa daging, tanpa shirataki) */
+function unitHemat(r){var u=[];(r.minta.item||[]).forEach(function(x){if(x.b)for(var j=0;j<x.q;j++)u.push(x.b===true?'':x.b);});return u;}
 function bolehSama(r){var H=unitHemat(r);return H.every(function(x){return x===H[0];});}
 function menuHtml(r,app){
   OJOL_R=r; var U=unitBakmi(r), n=U.length, h='';
@@ -264,7 +267,7 @@ function menuHtml(r,app){
   var H=unitHemat(r), bs=n>1&&bolehSama(r);
   if(bs) h+='<label style="display:flex;align-items:center;gap:8px;font-size:16px;color:#2b1d0e"><input type="checkbox" id="msama" checked onchange="menuSama()" style="width:20px;height:20px;margin:0">Semua '+n+' bakmi isinya sama</label>';
   for(var i=1;i<=n;i++){
-    var hm=H[i-1], MB=hm?MENU_BAKMI.filter(function(x){return x!=='Shirataki';}):MENU_BAKMI;
+    var hm=!!H[i-1], MB=H[i-1]==='h'?MENU_BAKMI.filter(function(x){return x!=='Shirataki';}):MENU_BAKMI;
     h+='<div id="mp'+i+'" style="border:1px solid #e6d8c6;border-radius:12px;padding:6px 12px 12px;margin-top:10px'+(i>1&&bs?';display:none':'')+'">'+(n>1?'<b id="mpj'+i+'">'+(i===1&&bs?'Semua bakmi':'Bakmi '+i+' – '+esc(U[i-1]))+'</b>':'')+
       '<label>Bakmi</label>'+sel('mb'+i,MB)+(hm?'':'<label>Daging</label>'+cek('md',i,MENU_DAGING,false))+'<label>Sayur</label>'+cek('ms',i,MENU_SAYUR,true)+'</div>';
   }
@@ -278,7 +281,7 @@ function menuSama(){
 function kirimWA(app){
   var r=OJOL_R, U=unitBakmi(r), H=unitHemat(r), n=U.length, p=[], pw=[], sama=n>1&&!!$('msama')&&$('msama').checked;
   for(var i=1;i<=(n?(sama?1:n):0);i++){
-    var hm=H[i-1], sy=MENU_SAYUR.filter(function(x,k){return $('ms'+i+'_'+k).checked;}), dg=hm?[]:MENU_DAGING.filter(function(x,k){return $('md'+i+'_'+k).checked;});
+    var hm=!!H[i-1], sy=MENU_SAYUR.filter(function(x,k){return $('ms'+i+'_'+k).checked;}), dg=hm?[]:MENU_DAGING.filter(function(x,k){return $('md'+i+'_'+k).checked;});
     if(!hm&&!dg.length){toast('Pilih minimal 1 daging'+(n>1&&!sama?' untuk bakmi '+i:''));return;}
     var lb=sama?'Semua bakmi ('+n+')':n>1?'Bakmi '+i+' – '+U[i-1]:'';
     var dgT=dg.length===MENU_DAGING.length?'Campur':dg.join(', ');
