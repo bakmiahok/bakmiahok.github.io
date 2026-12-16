@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b35';
+var BUILD='b36';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -281,18 +281,18 @@ function cKirim(){
 }
 function skHtml(){
   return '<div class="card"><details><summary><b>Syarat & Ketentuan</b></summary><ol style="padding-left:18px;font-size:14px;line-height:1.5">'+
-   '<li>1 kupon untuk tiap kelipatan Rp50.000 dari TOTAL akhir di struk (setelah diskon) untuk makan di tempat / bungkus. Sisa di bawah Rp50.000 tidak dihitung.</li>'+
-   '<li>Pesanan GrabFood/GoFood: 1 kupon untuk tiap kelipatan Rp62.500 dari TOTAL di struk Bakmi Ahok.</li>'+
-   '<li>1 struk = 1 kali input. Struk tidak bisa digabung.</li>'+
-   '<li>Pesanan GrabFood/GoFood: tambah kupon sendiri pakai nomor & TOTAL di struk Bakmi Ahok yang ada di kantong pesanan, bukan struk/total dari aplikasi Grab/Gojek.</li>'+
-   '<li>Struk (termasuk GrabFood/GoFood) bisa diinput maksimal 3 hari setelah tanggal struk. Contoh: struk tanggal 16 bisa diinput sampai tanggal 19.</li>'+
-   '<li>1 struk hanya bisa dipakai 1 kali, untuk 1 nomor HP.</li>'+
-   '<li>Struk yang dibatalkan/direfund tidak mendapat kupon. Kupon yang sudah masuk akan dibatalkan.</li>'+
-   '<li>10 kupon = 1 porsi gratis (potongan Rp39.000). Tukar kupon melalui kasir.</li>'+
-   '<li>Tukar kupon untuk pesanan GrabFood/GoFood: pencet Tukar di web, pesan dengan catatan "TUKAR KUPON", lalu WA Bakmi Ahok (0819-870-138) info aplikasi & atas nama siapa. Kupon dipotong setelah kasir menyertakan porsi gratis di pesanan.</li>'+
+   '<li>Dapat 1 kupon setiap belanja Rp50.000 (makan di tempat / bungkus), dihitung dari TOTAL di struk. Sisa di bawah Rp50.000 tidak dihitung.</li>'+
+   '<li>Pesanan GrabFood/GoFood: 1 kupon setiap Rp62.500, dihitung dari TOTAL di struk Bakmi Ahok.</li>'+
+   '<li>Pesanan GrabFood/GoFood: pakai nomor & TOTAL di struk Bakmi Ahok yang ada di kantong pesanan, bukan dari aplikasi Grab/Gojek.</li>'+
+   '<li>1 struk hanya bisa diinput 1 kali, untuk 1 nomor HP, dan tidak bisa digabung dengan struk lain.</li>'+
+   '<li>Struk harus diinput maksimal 3 hari setelah tanggal struk. Contoh: struk tanggal 16 bisa diinput sampai tanggal 19.</li>'+
+   '<li>Struk yang dibatalkan/refund tidak dapat kupon. Kupon yang sudah masuk akan dibatalkan.</li>'+
+   '<li>10 kupon = 1 porsi gratis (potongan Rp39.000). Makan di tempat / bungkus: pencet Tukar di web, lalu tunjukkan layarnya ke kasir.</li>'+
+   '<li>Tukar kupon lewat GrabFood: pencet Tukar di web Bakmi Ahok, pesan lewat GrabFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
+   '<li>Tukar kupon lewat GoFood: pencet Tukar di web Bakmi Ahok, pesan lewat GoFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Kupon berlaku 1 tahun sejak didapat.</li>'+
-   '<li>Promo ulang tahun: 1 porsi gratis, hanya berlaku di hari ulang tahun (sesuai tanggal lahir yang terdaftar), tanpa minimum pembelian, 1 kali setahun, melalui kasir.</li>'+
-   '<li>Kecurangan (struk milik orang lain, menebak nomor struk, dll.) membuat kupon dibatalkan.</li>'+
+   '<li>Promo ulang tahun: 1 porsi gratis, khusus di hari ulang tahun (sesuai tanggal lahir yang didaftarkan), tanpa minimum belanja, 1 kali setahun, lewat kasir.</li>'+
+   '<li>Kecurangan (memakai struk orang lain, menebak nomor struk, dll.) akan membuat kupon dibatalkan.</li>'+
    '<li>'+esc(INFO.toko)+' berhak mengubah syarat & ketentuan sewaktu-waktu.</li></ol></details></div>';
 }
 
