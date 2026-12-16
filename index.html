@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b54';
+var BUILD='b55';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -172,7 +172,16 @@ function ultahHtml(r){
   if(r.ultahBisa) return st+'<div style="font-size:17px">Hari ini kamu dapat <b>1 porsi bakmi GRATIS</b> \uD83C\uDF89</div><div class="muted" style="margin-top:6px">Tanpa minimum belanja, hanya berlaku hari ini.</div><button class="ok" onclick="cUltah()">Klaim bakmi ultah</button></div>';
   return '';
 }
+function jamTutup(){
+  var j=INFO&&INFO.jamTukar; if(!j) return false;
+  var t=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).split(':');
+  var n=(+t[0]%24)*60+(+t[1]), buka=j.a<=j.b?(n>=j.a&&n<=j.b):(n>=j.a||n<=j.b);
+  if(buka) return false;
+  pilihPop('\u23F0 Kupon hanya bisa ditukar jam <b>'+esc(j.teks)+'</b>.<br>Silakan coba lagi di jam tersebut ya.',[{t:'Oke',c:'ok'}]);
+  return true;
+}
 function cUltah(){
+  if(jamTutup()) return;
   pilihPop('Klaim <b>1 porsi bakmi gratis</b> ulang tahun sekarang?<br><span class="muted">Pencet saat kamu sudah di kasir ya.</span>',[
     {t:'Ya, klaim sekarang',c:'ok',f:function(){call('apiMintaUltah',[$('hp').value],function(r){custTampil(r);window.scrollTo({top:0,behavior:'smooth'});});}},
     {t:'Batal',c:'sec'}]);
@@ -311,6 +320,7 @@ function kirimWA(app){
     {t:'💬 Benar, kirim ke WA',c:'ok',f:function(){location.href=url;}},{t:'Ubah pilihan',c:'sec'}]);
 }
 function cMintaTukar(){
+  if(jamTutup()) return;
   var K=_CR.katalog||[], it=[], t=tkTotal();
   for(var i in TK) it.push({n:K[i].n,q:TK[i]});
   if(!it.length){toast('Pilih menu dulu dengan tombol +');return;}
@@ -366,6 +376,7 @@ function skHtml(){
    '<li>Kupon bisa ditukar dengan menu gratis sesuai daftar di tab Tukar (contoh: Ahok Porsi Biasa 10 kupon, Ahok Porsi Jumbo 13 kupon). Makan di tempat / bungkus: pilih menu & pencet Tukar di web, lalu tunjukkan layarnya ke kasir.</li>'+
    '<li>Tukar kupon lewat GrabFood: pencet Tukar di web Bakmi Ahok, pesan lewat GrabFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Tukar kupon lewat GoFood: pencet Tukar di web Bakmi Ahok, pesan lewat GoFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
+   (INFO.jamTukar?'<li>Tukar kupon & klaim bakmi ultah hanya bisa jam '+esc(INFO.jamTukar.teks)+'.</li>':'')+
    '<li>Kupon berlaku 1 tahun sejak didapat.</li>'+
    '<li>Promo ulang tahun: 1 porsi gratis, khusus di hari ulang tahun (sesuai tanggal lahir yang didaftarkan), tanpa minimum belanja, 1 kali setahun. Pencet "Klaim bakmi ultah" di web saat di kasir.</li>'+
    '<li>Kecurangan (memakai struk orang lain, menebak nomor struk, dll.) akan membuat kupon dibatalkan.</li>'+
