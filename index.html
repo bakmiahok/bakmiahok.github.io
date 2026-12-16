@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b33';
+var BUILD='b34';
 (function(){try{fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
   var m=h.match(/var BUILD='([^']+)'/); if(!m||m[1]===BUILD||sessionStorage.getItem('rl_'+m[1])) return;
   sessionStorage.setItem('rl_'+m[1],'1'); var q=new URLSearchParams(location.search); q.set('v',m[1]); location.replace(location.pathname+'?'+q.toString());
@@ -265,7 +265,7 @@ function cAddStruk(){
   d.innerHTML='<div><label>No. struk</label><div style="position:relative"><span style="position:absolute;left:12px;top:13px;font-size:18px;color:#5b4632">#</span><input class="cno" type="tel" inputmode="numeric" placeholder="12-34281" style="padding-left:28px" oninput="fmtNo(this)"></div></div><div><label>Total (Rp)</label><input class="ctot" type="tel" inputmode="numeric" placeholder="146.000" oninput="var v=digits(this.value);this.value=v?Number(v).toLocaleString(\'id-ID\'):\'\'"></div>';
   $('cstruks').appendChild(d);
 }
-function fmtNo(el){var d=digits(el.value).slice(0,9);el.value=d.length>2?d.slice(0,2)+'-'+d.slice(2):d;}
+function fmtNo(el){var e=window.event,del=e&&/^delete/.test(e.inputType||''),d=digits(el.value).slice(0,9);el.value=(d.length>2||(d.length===2&&!del))?d.slice(0,2)+'-'+d.slice(2):d;}
 function cKirim(){
   var list=[],nos=document.querySelectorAll('.cno'),tots=document.querySelectorAll('.ctot');
   for(var i=0;i<nos.length;i++){ if(nos[i].value.trim()) list.push({no:nos[i].value.trim(),total:digits(tots[i].value)}); }
