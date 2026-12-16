@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b38';
+var BUILD='b39';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -128,6 +128,7 @@ function custTampil(r,tab){
   var h='<div class="tabs"><button'+c('saldo')+' onclick="custTampil(_CR,\'saldo\')">Kupon saya</button><button'+c('tambah')+' onclick="custTampil(_CR,\'tambah\')">Tambah</button>'+
     '<button'+c('tukar')+' onclick="custTampil(_CR,\'tukar\')">Tukar</button><button'+c('sk')+' onclick="custTampil(_CR,\'sk\')">S&amp;K</button></div>';
   var mini='<div class="muted" style="margin-top:10px">Kupon kamu: <b>'+r.saldo+'</b></div>';
+  h=ultahHtml(r)+h;
   if(CTAB==='saldo'){
     h+='<div class="card center"><div>Halo, <b>'+esc(r.nama)+'</b></div><div class="muted">'+esc(r.hp)+'</div>'+
      '<div class="big">'+r.saldo+'</div><div>kupon</div><div class="emoji">'+(r.emoji||'')+'</div>';
@@ -148,7 +149,18 @@ function custTampil(r,tab){
     h+=skHtml().replace('<details>','<details open>');
   }
   $('res').innerHTML=h; if(CTAB==='tambah') cAddStruk();
-  clearTimeout(window._cpoll); window._cpoll=setTimeout(cPoll,(r.minta||r.klaim)?15000:30000);
+  clearTimeout(window._cpoll); window._cpoll=setTimeout(cPoll,(r.minta||r.klaim||r.ultahMinta)?15000:30000);
+}
+function ultahHtml(r){
+  var st='<div class="card center" style="border:3px solid #db2777;background:#fdf2f8"><h2 style="margin-top:0">\uD83C\uDF82 Selamat ulang tahun, '+esc(r.nama)+'!</h2>';
+  if(r.ultahMinta) return st+'<div style="font-size:17px">Permintaan <b>bakmi ultah</b> sudah dikirim ke kasir (jam '+esc(r.ultahMinta.jam)+').</div><div class="muted" style="margin-top:6px">Tunjukkan layar ini ke kasir ya. Halaman ini otomatis update.</div></div>';
+  if(r.ultahBisa) return st+'<div style="font-size:17px">Hari ini kamu dapat <b>1 porsi bakmi GRATIS</b> \uD83C\uDF89</div><div class="muted" style="margin-top:6px">Tanpa minimum belanja, hanya berlaku hari ini.</div><button class="ok" onclick="cUltah()">Klaim bakmi ultah</button></div>';
+  return '';
+}
+function cUltah(){
+  pilihPop('Klaim <b>1 porsi bakmi gratis</b> ulang tahun sekarang?<br><span class="muted">Pencet saat kamu sudah di kasir ya.</span>',[
+    {t:'Ya, klaim sekarang',c:'ok',f:function(){call('apiMintaUltah',[$('hp').value],function(r){custTampil(r);window.scrollTo({top:0,behavior:'smooth'});});}},
+    {t:'Batal',c:'sec'}]);
 }
 function onbLama(r){
   if(r.bisaKlaim===false){custTampil(r,'saldo');return;}
@@ -264,12 +276,12 @@ function cBatalMinta(){
 }
 function cPoll(){
   if(!$('hp')||!window._CR||$('login').style.display!=='none') return;
-  var was=_CR, pend=was.minta||was.klaim;
+  var was=_CR, pend=was.minta||was.klaim||was.ultahMinta;
   call('apiCek',[$('hp').value],function(r){
     if(!r.ada||$('login').style.display!=='none') return;
-    if(pend&&!(r.minta||r.klaim)){custTampil(r,'saldo');toast('Permintaan sudah diproses kasir ✔',6000);return;}
+    if(pend&&!(r.minta||r.klaim||r.ultahMinta)){custTampil(r,'saldo');toast('Permintaan sudah diproses kasir ✔',6000);return;}
     if(r.saldo!==was.saldo&&CTAB!=='tambah'){custTampil(r);toast('Kupon kamu diperbarui: '+r.saldo+' kupon',5000);return;}
-    window._CR=r; clearTimeout(window._cpoll); window._cpoll=setTimeout(cPoll,(r.minta||r.klaim)?15000:30000);
+    window._CR=r; clearTimeout(window._cpoll); window._cpoll=setTimeout(cPoll,(r.minta||r.klaim||r.ultahMinta)?15000:30000);
   },true);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&window._CR&&$('res')&&$('login')){clearTimeout(window._cpoll);cPoll();}});
@@ -304,7 +316,7 @@ function skHtml(){
    '<li>Tukar kupon lewat GrabFood: pencet Tukar di web Bakmi Ahok, pesan lewat GrabFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Tukar kupon lewat GoFood: pencet Tukar di web Bakmi Ahok, pesan lewat GoFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Kupon berlaku 1 tahun sejak didapat.</li>'+
-   '<li>Promo ulang tahun: 1 porsi gratis, khusus di hari ulang tahun (sesuai tanggal lahir yang didaftarkan), tanpa minimum belanja, 1 kali setahun, lewat kasir.</li>'+
+   '<li>Promo ulang tahun: 1 porsi gratis, khusus di hari ulang tahun (sesuai tanggal lahir yang didaftarkan), tanpa minimum belanja, 1 kali setahun. Pencet "Klaim bakmi ultah" di web saat di kasir.</li>'+
    '<li>Kecurangan (memakai struk orang lain, menebak nomor struk, dll.) akan membuat kupon dibatalkan.</li>'+
    '<li>'+esc(INFO.toko)+' berhak mengubah syarat & ketentuan sewaktu-waktu.</li></ol></details></div>';
 }
@@ -339,6 +351,10 @@ function kPoll(){
     if(baru) bunyi();
     if($('antriN')) $('antriN').textContent=l.length?' ('+l.length+')':'';
     if(key!==ANTRI_KEY&&$('antri')){ANTRI_KEY=key;$('antri').innerHTML=l.length?'':'<div class="card center muted">Belum ada permintaan dari customer.<br>Halaman ini otomatis cek tiap 15 detik.</div>';$('antri').innerHTML+=l.map(function(x,i){
+      if(x.jenis==='ULTAH') return '<div class="card" id="uc_'+x.id+'" style="border:3px solid #db2777;background:#fdf2f8"><div style="display:inline-block;background:#db2777;color:#fff;border-radius:8px;padding:3px 10px;font-weight:bold;font-size:14px">#'+(i+1)+' \u2022 BAKMI ULTAH</div><h2 style="margin:6px 0">\uD83C\uDF82 '+esc(x.nama)+'</h2>'+
+        '<div>'+esc(x.hp)+' \u2022 <b>1 porsi gratis ulang tahun</b> \u2022 jam '+esc(x.jam)+'</div>'+
+        '<div class="muted">Berikan 1 porsi bakmi gratis (bukan pakai diskon Loyalty Program), lalu tekan Approve.</div>'+
+        '<div class="row"><button class="ok" onclick="kApproveUltah(\''+x.id+'\')">\u2714 Approve</button><button class="sec" onclick="kTolak(\''+x.id+'\')">Tolak</button></div></div>';
       if(x.jenis==='KLAIM') return '<div class="card" style="border:3px solid #1e5aa8;background:#eef4ff"><div style="display:inline-block;background:#1e5aa8;color:#fff;border-radius:8px;padding:3px 10px;font-weight:bold;font-size:14px">#'+(i+1)+' • UPDATE KUPON LAMA</div><h2 style="margin:6px 0">📲 '+esc(x.nama)+'</h2>'+
         '<div>'+esc(x.hp)+' • minta <b>'+x.kupon+' kupon</b> • jam '+esc(x.jam)+'</div>'+
         '<div class="muted">Cek chat WA terakhir customer ini. Kalau angkanya beda, ubah dulu sebelum Approve.</div>'+
@@ -375,9 +391,16 @@ function kApproveKlaim(id){
     $('hasil').innerHTML='<div class="card good"><b>Kupon lama masuk ✔</b> '+esc(r.nama||'')+' (+'+n+'). Kupon sekarang: <b>'+r.saldo+'</b></div>';
   });
 }
+function kApproveUltah(id){
+  if(!confirm('Approve 1 porsi bakmi gratis ulang tahun?')) return;
+  call('apiKasirApproveUltah',[PIN,id],function(r){
+    kasirHome('antri');
+    $('hasil').innerHTML='<div class="card good"><b>Bakmi ultah tercatat \u2714</b> '+esc(r.nama||'')+' \uD83C\uDF82</div>';
+  });
+}
 function kTolak(id){
   if(!confirm('Tolak permintaan ini?')) return;
-  var c=$('an_'+id)||$('kk_'+id); c=c&&c.closest('.card');
+  var c=$('an_'+id)||$('kk_'+id)||$('uc_'+id); c=c&&c.closest('.card');
   call('apiKasirTolak',[PIN,id],function(){toast('Permintaan ditolak');if(c)c.remove();ANTRI_KEY=null;kPoll();});
 }
 function hasilTukar(r){
