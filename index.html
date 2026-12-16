@@ -52,7 +52,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b40';
+var BUILD='b41';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -134,8 +134,8 @@ function custTampil(r,tab){
      '<div class="big">'+r.saldo+'</div><div>kupon</div><div class="emoji">'+(r.emoji||'')+'</div>';
     if(r.bisaKlaim) h+='<div class="warn">Punya kupon lama dari WA? <button class="small ok" onclick="custTampil(_CR,\'tambah\')">Pindahkan</button></div>';
     if(r.minta) h+='<div class="warn good">Ada permintaan tukar menunggu kasir. <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Lihat</button></div>';
-    else if(r.porsiBisa>0) h+='<div class="warn good">Bisa ditukar '+r.porsiBisa+' porsi gratis 🎉 <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Tukar</button></div>';
-    else h+='<div class="muted">Kurang '+(r.kuponPerPorsi-r.saldo)+' kupon lagi untuk 1 porsi gratis</div>';
+    else if(r.saldo>=minKupon(r)) h+='<div class="warn good">Kupon kamu bisa ditukar menu gratis 🎉 <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Tukar</button></div>';
+    else h+='<div class="muted">Kurang '+(r.kuponPerPorsi-r.saldo)+' kupon lagi untuk 1 porsi bakmi gratis</div>';
     if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus tanggal '+esc(r.hangusTgl)+'</div>';
     h+='</div>';
   } else if(CTAB==='tambah'){
@@ -144,7 +144,7 @@ function custTampil(r,tab){
      '<div id="cstruks"></div>'+
      '<button class="ok" onclick="cKirim()">Tambah Kupon</button><div id="chasil"></div></div>'+cKlaimHtml(r);
   } else if(CTAB==='tukar'){
-    h+=(r.minta?'':mini)+(cTukarHtml(r)||'<div class="card"><h2>🎁 Tukar kupon</h2><div class="muted">Kupon belum cukup. Kurang <b>'+(r.kuponPerPorsi-r.saldo)+'</b> kupon lagi untuk 1 porsi gratis ('+r.kuponPerPorsi+' kupon = 1 porsi).</div></div>');
+    h+=(r.minta?'':mini)+cTukarHtml(r);
   } else {
     h+=skHtml().replace('<details>','<details open>');
   }
@@ -195,16 +195,27 @@ function cKlaim(){
 }
 function cTukarHtml(r){
   if(r.minta) return '<div class="card center" style="border:3px solid #1e7d32"><h2>🎁 Permintaan tukar terkirim</h2>'+
-    '<div class="big" style="font-size:30px">'+r.minta.porsi+' porsi gratis</div><div><b>'+esc(r.nama)+'</b> • '+esc(r.hp)+'</div>'+
+    '<div style="font-size:22px;font-weight:bold;line-height:1.4;margin:8px 0">'+isiHtml(r.minta)+'</div><div><b>'+esc(r.nama)+'</b> • '+esc(r.hp)+'</div>'+
     '<div class="muted">'+r.minta.kupon+' kupon dipotong setelah kasir approve. Berlaku sampai jam '+esc(r.minta.sampai)+'.</div></div>'+
     viaHtml(r);
-  if(r.porsiBisa>0){
-    var o='';for(var i=1;i<=Math.min(5,r.porsiBisa);i++) o+='<option value="'+i+'">'+i+' porsi ('+(i*r.kuponPerPorsi)+' kupon)</option>';
-    return '<div class="card"><h2>🎁 Tukar kupon</h2><div class="muted">Pencet tombol ini saat mau pesan di kasir. Kupon dipotong setelah kasir memberikan porsi gratisnya.<br>Pesan lewat GrabFood/GoFood? Pencet juga, nanti muncul petunjuknya.</div>'+
-      '<label>Jumlah porsi gratis</label><select id="cporsi">'+o+'</select><button class="ok" onclick="cMintaTukar()">Tukar kupon sekarang</button></div>';
-  }
-  return '';
+  var K=r.katalog||[], bisa=r.saldo>=minKupon(r); TK={};
+  var h='<div class="card"><h2>🎁 Tukar kupon</h2><div class="muted">'+(bisa?'Pilih menu dengan tombol +, lalu pencet Tukar saat mau pesan di kasir. Kupon dipotong setelah kasir memberikan menunya.<br>Pesan lewat GrabFood/GoFood? Pencet juga, nanti muncul petunjuknya.':'Kupon kamu belum cukup. Ini daftar menu yang bisa ditukar nanti:')+'</div>';
+  h+=K.map(function(x,i){return '<div style="display:flex;align-items:center;gap:8px;border-top:1px solid #eee;padding:8px 0"><div style="flex:1"><b>'+esc(x.n)+'</b><div class="muted">'+x.k+' kupon</div></div>'+
+    (bisa?'<button class="sec small" style="width:44px;margin:0" onclick="tkUbah('+i+',-1)">−</button><b id="tq'+i+'" style="min-width:22px;text-align:center">0</b><button class="ok small" style="width:44px;margin:0" onclick="tkUbah('+i+',1)">+</button>':'')+'</div>';}).join('');
+  if(bisa) h+='<div id="tktot" class="warn" style="margin-top:10px">Belum ada menu dipilih</div><button class="ok" onclick="cMintaTukar()">Tukar kupon sekarang</button>';
+  return h+'</div>';
 }
+var TK={};
+function minKupon(r){var K=r.katalog||[];return K.length?Math.min.apply(null,K.map(function(x){return x.k;})):r.kuponPerPorsi;}
+function tkTotal(){var K=_CR.katalog||[],k=0,q=0;for(var i in TK){k+=TK[i]*K[i].k;q+=TK[i];}return {k:k,q:q};}
+function tkUbah(i,d){
+  var K=_CR.katalog, n=(TK[i]||0)+d; if(n<0) return;
+  if(d>0){var t=tkTotal(); if(t.q>=5){toast('Maksimal 5 item sekali tukar');return;} if(t.k+K[i].k>_CR.saldo){toast('Kupon tidak cukup');return;}}
+  TK[i]=n; if(!n) delete TK[i]; $('tq'+i).textContent=n;
+  var t=tkTotal(); $('tktot').innerHTML=t.q?'Total: <b>'+t.k+' kupon</b> dari '+_CR.saldo+' (sisa '+(_CR.saldo-t.k)+')':'Belum ada menu dipilih';
+}
+function isiHtml(m){return (m.item&&m.item.length?m.item.map(function(x){return x.q+'x '+esc(x.n);}).join('<br>'):esc(m.isi||(m.porsi+' porsi')))+'<div class="muted" style="font-size:15px;font-weight:normal">'+m.kupon+' kupon</div>';}
+function isiTeks(m){return m.item&&m.item.length?m.item.map(function(x){return '- '+x.q+'x '+x.n;}).join('\n'):(m.isi||m.porsi+' porsi');}
 var WA_TOKO='62819870138';
 function viaHtml(r){
   var via=''; try{via=localStorage.getItem('via_'+r.minta.id)||'';}catch(e){}
@@ -220,52 +231,59 @@ function pilihPop(judul,opsi){
   o.appendChild(c); document.body.appendChild(o);
 }
 function ojolHtml(r,app){
-  function wa(app){var msg='Halo Bakmi Ahok, saya mau tukar kupon '+r.minta.porsi+' porsi gratis.\n\nNo HP: '+r.hp+'\n\nOrder lewat: '+app+'\n\nAtas nama (di aplikasi): ';
+  function wa(app){var msg='Halo Bakmi Ahok, saya mau tukar kupon ('+r.minta.kupon+' kupon):\n'+isiTeks(r.minta)+'\n\nNo HP: '+r.hp+'\n\nOrder lewat: '+app+'\n\nAtas nama (di aplikasi): ';
     return '<a href="https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" style="display:block;margin-top:8px"><button class="ok">💬 WA – pesan lewat '+app+'</button></a>';}
   return '<div class="card"><h2>🛵 '+(app||'GrabFood / GoFood')+'</h2><ol style="padding-left:20px;line-height:1.6;margin:6px 0">'+
     '<li>Pesan di '+(app||'GrabFood / GoFood')+', tulis catatan <b>"TUKAR KUPON"</b> di pesanan.</li>'+
-    '<li>'+(app?'Pilih isi porsi gratis, lalu pencet tombol WA di bawah':'Pencet tombol WA sesuai aplikasi yang kamu pakai')+', lalu isi atas nama siapa.</li>'+
-    '<li>Kasir membalas & menyertakan porsi gratis di pesanan kamu, lalu kupon dipotong.</li></ol>'+
+    '<li>'+(app?(nBakmi(r)?'Pilih isi bakmi gratis, lalu pencet':'Pencet')+' tombol WA di bawah':'Pencet tombol WA sesuai aplikasi yang kamu pakai')+', lalu isi atas nama siapa.</li>'+
+    '<li>Kasir membalas & menyertakan menu gratis di pesanan kamu, lalu kupon dipotong.</li></ol>'+
     (app?menuHtml(r,app):wa('GrabFood')+wa('GoFood'))+'</div>';
 }
 var MENU_BAKMI=['Bakmi Kecil','Bakmi Lebar','Bakmi Karet','Shirataki','Bihun','Kwetiau'], MENU_DAGING=['Ayam Paha','Ayam Dada','Babi','Lapchiong'], MENU_SAYUR=['Caisim','Daun Bawang','Toge'], OJOL_R=null;
+function nBakmi(r){return (r.minta.item||[]).reduce(function(a,x){return a+(x.b?x.q:0);},0);}
+function unitBakmi(r){var u=[];(r.minta.item||[]).forEach(function(x){if(x.b)for(var j=0;j<x.q;j++)u.push(x.n);});return u;}
 function menuHtml(r,app){
-  OJOL_R=r; var h='<div style="margin-top:10px"><b>Pilih isi porsi gratis kamu:</b></div>';
+  OJOL_R=r; var U=unitBakmi(r), n=U.length, h='';
+  if(!n) return h+'<button class="ok" style="margin-top:12px" onclick="kirimWA(\''+app+'\')">💬 WA – pesan lewat '+app+'</button>';
+  h='<div style="margin-top:10px"><b>Pilih isi bakmi gratis kamu:</b></div>';
   function cek(pre,i,l,on){return l.map(function(x,k){return '<label style="display:inline-flex;align-items:center;gap:6px;margin:4px 14px 4px 0;font-size:16px;color:#2b1d0e"><input type="checkbox" id="'+pre+i+'_'+k+'"'+(on?' checked':'')+' style="width:20px;height:20px;margin:0">'+x+'</label>';}).join('');}
   function sel(id,l){return '<select id="'+id+'">'+l.map(function(x){return '<option>'+x+'</option>';}).join('')+'</select>';}
-  if(r.minta.porsi>1) h+='<label style="display:flex;align-items:center;gap:8px;font-size:16px;color:#2b1d0e"><input type="checkbox" id="msama" checked onchange="menuSama()" style="width:20px;height:20px;margin:0">Semua '+r.minta.porsi+' porsi isinya sama</label>';
-  for(var i=1;i<=r.minta.porsi;i++){
-    h+='<div id="mp'+i+'" style="border:1px solid #e6d8c6;border-radius:12px;padding:6px 12px 12px;margin-top:10px'+(i>1?';display:none':'')+'">'+(r.minta.porsi>1?'<b id="mpj'+i+'">'+(i===1?'Semua porsi':'Porsi '+i)+'</b>':'')+
+  if(n>1) h+='<label style="display:flex;align-items:center;gap:8px;font-size:16px;color:#2b1d0e"><input type="checkbox" id="msama" checked onchange="menuSama()" style="width:20px;height:20px;margin:0">Semua '+n+' bakmi isinya sama</label>';
+  for(var i=1;i<=n;i++){
+    h+='<div id="mp'+i+'" style="border:1px solid #e6d8c6;border-radius:12px;padding:6px 12px 12px;margin-top:10px'+(i>1?';display:none':'')+'">'+(n>1?'<b id="mpj'+i+'">'+(i===1?'Semua bakmi':'Bakmi '+i+' – '+esc(U[i-1]))+'</b>':'')+
       '<label>Bakmi</label>'+sel('mb'+i,MENU_BAKMI)+'<label>Daging</label>'+cek('md',i,MENU_DAGING,false)+'<label>Sayur</label>'+cek('ms',i,MENU_SAYUR,true)+'</div>';
   }
   return h+'<button class="ok" style="margin-top:12px" onclick="kirimWA(\''+app+'\')">💬 WA – pesan lewat '+app+'</button>';
 }
 function menuSama(){
-  var sama=$('msama').checked, n=OJOL_R.minta.porsi;
+  var sama=$('msama').checked, U=unitBakmi(OJOL_R), n=U.length;
   for(var i=2;i<=n;i++) $('mp'+i).style.display=sama?'none':'';
-  $('mpj1').textContent=sama?'Semua porsi':'Porsi 1';
+  $('mpj1').textContent=sama?'Semua bakmi':'Bakmi 1 – '+U[0];
 }
 function kirimWA(app){
-  var r=OJOL_R, p=[], pw=[], sama=r.minta.porsi>1&&$('msama').checked;
-  for(var i=1;i<=(sama?1:r.minta.porsi);i++){
+  var r=OJOL_R, U=unitBakmi(r), n=U.length, p=[], pw=[], sama=n>1&&$('msama').checked;
+  for(var i=1;i<=(n?(sama?1:n):0);i++){
     var sy=MENU_SAYUR.filter(function(x,k){return $('ms'+i+'_'+k).checked;}), dg=MENU_DAGING.filter(function(x,k){return $('md'+i+'_'+k).checked;});
-    if(!dg.length){toast('Pilih minimal 1 daging'+(r.minta.porsi>1&&!sama?' untuk porsi '+i:''));return;}
-    var lb=sama?r.minta.porsi+' porsi':r.minta.porsi>1?'Porsi '+i:'';
+    if(!dg.length){toast('Pilih minimal 1 daging'+(n>1&&!sama?' untuk bakmi '+i:''));return;}
+    var lb=sama?'Semua bakmi ('+n+')':n>1?'Bakmi '+i+' – '+U[i-1]:'';
     var dgT=dg.length===MENU_DAGING.length?'Campur':dg.join(', ');
     var syT=sy.length===MENU_SAYUR.length?'Komplit':sy.length?sy.join(', '):'Tanpa Sayur';
     var isi=[$('mb'+i).value,'Daging : '+dgT,'Sayur : '+syT];
     pw.push((lb?'*'+lb.toUpperCase()+'*\n':'')+isi.join('\n'));
     p.push((lb?'<u>'+esc(lb)+'</u><br>':'')+isi.map(esc).join('<br>'));
   }
-  var msg='Halo Bakmi Ahok, saya mau tukar kupon '+r.minta.porsi+' porsi gratis.\n\nNo HP: '+r.hp+'\n\nOrder lewat: *'+app+'*\n\nPorsi gratis:\n'+pw.join('\n\n')+'\n\nAtas nama (di aplikasi): ';
+  var msg='Halo Bakmi Ahok, saya mau tukar kupon ('+r.minta.kupon+' kupon):\n'+isiTeks(r.minta)+'\n\nNo HP: '+r.hp+'\n\nOrder lewat: *'+app+'*'+(pw.length?'\n\nIsi bakmi:\n'+pw.join('\n\n'):'')+'\n\nAtas nama (di aplikasi): ';
   var url='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg);
-  pilihPop('Rekap tukar kupon</h2><div style="line-height:1.6;margin-bottom:6px">'+r.minta.porsi+' porsi gratis • '+esc(app)+'<div style="margin-top:6px"><b>'+p.join('<br><br>')+'</b></div></div><h2 style="display:none">',[
+  pilihPop('Rekap tukar kupon</h2><div style="line-height:1.6;margin-bottom:6px">'+isiHtml(r.minta).replace(/<div class="muted"[^>]*>/,' • ').replace('</div>','')+' • '+esc(app)+(p.length?'<div style="margin-top:6px"><b>'+p.join('<br><br>')+'</b></div>':'')+'</div><h2 style="display:none">',[
     {t:'💬 Benar, kirim ke WA',c:'ok',f:function(){location.href=url;}},{t:'Ubah pilihan',c:'sec'}]);
 }
 function cMintaTukar(){
-  var n=+$('cporsi').value;
-  function kirim(via){call('apiMintaTukar',[$('hp').value,n],function(r){try{if(r.minta) localStorage.setItem('via_'+r.minta.id,via);}catch(e){} custTampil(r);window.scrollTo({top:0,behavior:'smooth'});});}
-  pilihPop('Tukar '+n+' porsi gratis.<br>Pesan lewat mana?',[
+  var K=_CR.katalog||[], it=[], t=tkTotal();
+  for(var i in TK) it.push({n:K[i].n,q:TK[i]});
+  if(!it.length){toast('Pilih menu dulu dengan tombol +');return;}
+  var ringkas=it.map(function(x){return x.q+'x '+esc(x.n);}).join('<br>');
+  function kirim(via){call('apiMintaTukar',[$('hp').value,it],function(r){try{if(r.minta) localStorage.setItem('via_'+r.minta.id,via);}catch(e){} custTampil(r);window.scrollTo({top:0,behavior:'smooth'});});}
+  pilihPop('Tukar '+t.k+' kupon:<br><span style="font-size:17px">'+ringkas+'</span><br>Pesan lewat mana?',[
     {t:'🏪 Dine in / ambil sendiri',c:'ok',f:function(){kirim('DINE');}},
     {t:'🛵 GrabFood / GoFood',c:'ok',f:function(){pilihPop('Pakai aplikasi apa?',[{t:'GrabFood',c:'ok',f:function(){kirim('GrabFood');}},{t:'GoFood',c:'ok',f:function(){kirim('GoFood');}},{t:'Batal',c:'sec'}]);}},
     {t:'Batal',c:'sec'}]);
@@ -312,7 +330,7 @@ function skHtml(){
    '<li>1 struk hanya bisa diinput 1 kali, untuk 1 nomor HP, dan tidak bisa digabung dengan struk lain.</li>'+
    '<li>Struk harus diinput maksimal 3 hari setelah tanggal struk. Contoh: struk tanggal 16 bisa diinput sampai tanggal 19.</li>'+
    '<li>Struk yang dibatalkan/refund tidak dapat kupon. Kupon yang sudah masuk akan dibatalkan.</li>'+
-   '<li>10 kupon = 1 porsi gratis (potongan Rp39.000). Makan di tempat / bungkus: pencet Tukar di web, lalu tunjukkan layarnya ke kasir.</li>'+
+   '<li>Kupon bisa ditukar dengan menu gratis sesuai daftar di tab Tukar (contoh: Bakmi porsi biasa 10 kupon, porsi jumbo 13 kupon). Makan di tempat / bungkus: pilih menu & pencet Tukar di web, lalu tunjukkan layarnya ke kasir.</li>'+
    '<li>Tukar kupon lewat GrabFood: pencet Tukar di web Bakmi Ahok, pesan lewat GrabFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Tukar kupon lewat GoFood: pencet Tukar di web Bakmi Ahok, pesan lewat GoFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Kupon berlaku 1 tahun sejak didapat.</li>'+
@@ -361,8 +379,8 @@ function kPoll(){
         '<label>Jumlah kupon lama yang benar</label><input id="kk_'+x.id+'" type="number" inputmode="numeric" value="'+x.kupon+'">'+
         '<div class="row"><button class="ok" onclick="kApproveKlaim(\''+x.id+'\')">✔ Approve</button><button class="sec" onclick="kTolak(\''+x.id+'\')">Tolak</button></div></div>';
       return '<div class="card" style="border:3px solid #e0a800;background:#fffbea"><div style="display:inline-block;background:#e0a800;color:#3a2a00;border-radius:8px;padding:3px 10px;font-weight:bold;font-size:14px">#'+(i+1)+' • TUKAR KUPON</div><h2 style="margin:6px 0">🎁 '+esc(x.nama)+'</h2>'+
-        '<div>'+esc(x.hp)+' • <b>'+x.porsi+' porsi gratis</b> ('+x.kupon+' kupon) • jam '+esc(x.jam)+'</div>'+
-        '<div class="muted">Di Loyverse pasang diskon <b>Loyalty Program</b> '+x.porsi+'x dan selesaikan pembayaran, lalu tekan Approve. Struknya dicari otomatis.</div>'+
+        '<div>'+esc(x.hp)+' • <b>'+x.kupon+' kupon</b> • jam '+esc(x.jam)+'</div><div style="font-size:19px;font-weight:bold;margin:6px 0">'+(x.item&&x.item.length?x.item.map(function(y){return y.q+'x '+esc(y.n);}).join('<br>'):esc(x.isi))+'</div>'+
+        '<div class="muted">Di Loyverse pasang diskon <b>Loyalty Program</b> di item di atas (total potongan <b>'+rp(x.rp)+'</b>), selesaikan pembayaran, lalu tekan Approve. Struknya dicari otomatis.</div>'+
         '<label>No. struk Loyverse (boleh kosong)</label><input id="an_'+x.id+'" type="tel" inputmode="numeric" placeholder="otomatis" oninput="fmtNo(this)">'+
         '<div id="pl_'+x.id+'"></div>'+
         '<div class="row"><button class="ok" onclick="kApprove(\''+x.id+'\')">✔ Approve</button><button class="sec" onclick="kTolak(\''+x.id+'\')">Tolak</button></div></div>';
@@ -404,7 +422,7 @@ function kTolak(id){
   call('apiKasirTolak',[PIN,id],function(){toast('Permintaan ditolak');if(c)c.remove();ANTRI_KEY=null;kPoll();});
 }
 function hasilTukar(r){
-  $('hasil').innerHTML='<div class="card good"><b>Tukar berhasil ✔</b> '+esc(r.nama||'')+'<br>Struk #'+esc(r.hasil.no)+': '+r.hasil.porsi+' porsi gratis, −'+r.hasil.pakai+' kupon'+(r.hasil.dapat?' (+'+r.hasil.dapat+' kupon dari struk ini)':'')+'<br>Kupon sekarang: <b>'+r.saldo+'</b></div>';
+  $('hasil').innerHTML='<div class="card good"><b>Tukar berhasil ✔</b> '+esc(r.nama||'')+'<br>Struk #'+esc(r.hasil.no)+': '+esc(r.hasil.isi||r.hasil.porsi+' porsi')+' gratis, −'+r.hasil.pakai+' kupon'+(r.hasil.dapat?' (+'+r.hasil.dapat+' kupon dari struk ini)':'')+'<br>Kupon sekarang: <b>'+r.saldo+'</b></div>';
   $('hasil').scrollIntoView({behavior:'smooth'});
 }
 function kasirHome(tab){
@@ -452,7 +470,7 @@ function tampilCust(r){
   if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus '+esc(r.hangusTgl)+'</div>';
   if(r.ultah&&r.ultah.bisa) h+='<div class="warn good">🎂 Hari ini ulang tahun! Bisa promo 1 porsi gratis. <button class="small ok" onclick="ultah()">Pakai promo ultah</button></div>';
   h+='</div><button class="sec" onclick="var m=$(\'manual\');m.style.display=m.style.display?\'\':\'none\';">✏️ Input manual (cadangan, customer tanpa HP)</button><div id="manual" style="display:none">'; if(!r.adaSaldoAwal) h+='<div class="card"><h2>Saldo kupon lama (dari WA)</h2><div class="muted">Isi sekali saja, sesuai chat WA terakhir customer.</div><div class="row"><input id="sakupon" type="number" placeholder="Jumlah"><input id="sacat" placeholder="Catatan, mis. WA 10/12"></div><button class="sec" onclick="isiSaldoLama()">Simpan saldo lama</button></div>';
-  h+='<div class="card"><h2>🎁 Tukar kupon (porsi gratis)</h2><div class="muted">1) Cek saldo cukup ('+r.kuponPerPorsi+' kupon/porsi). 2) Di Loyverse pasang diskon <b>Loyalty Program</b>, lalu bayar. 3) Ketik nomor struknya di sini. Kupon dipotong sesuai diskon di struk, dan kupon dari struk itu ikut masuk.</div>'+
+  h+='<div class="card"><h2>🎁 Tukar kupon (menu gratis)</h2><div class="muted">1) Cek saldo cukup (bakmi biasa '+r.kuponPerPorsi+' kupon, menu lain sesuai katalog). 2) Di Loyverse pasang diskon <b>Loyalty Program</b> di item yang ditukar, lalu bayar. 3) Ketik nomor struknya di sini. Kupon dipotong sesuai diskon di struk, dan kupon dari struk itu ikut masuk.</div>'+
    '<label>No. struk Loyverse</label><input id="tno" type="tel" inputmode="numeric" placeholder="12-34281" oninput="fmtNo(this)">'+
    '<button class="ok" onclick="tukar()">Cek & Tukar</button></div>';
   h+='<div class="card"><h2>Tambah kupon (tanpa tukar)</h2><div class="muted">Untuk customer tanpa HP / struk bermasalah. Isi TOTAL sesuai struk Loyverse.</div>'+
@@ -544,14 +562,14 @@ function ownerHome(){
     var L=r.list||[];
     $('oc').innerHTML=(r.curiga?'<div class="warn err"><b>⚠️ '+r.curiga+' tukar perlu dicek</b> (WA/telpon nomornya, cek CCTV)</div>':'<div class="warn good">Tidak ada yang mencurigakan ✔</div>')+
       (L.length?L.map(function(x){var a=x.asal,src=[];if(a.ojol)src.push('Grab/GoFood '+a.ojol);if(a.dine)src.push('dine in '+a.dine);if(a.manual)src.push('manual kasir '+a.manual);if(a.lama)src.push('kupon lama '+a.lama);
-        return '<div style="border-top:1px solid #eee;padding:8px 0;font-size:14px">'+(x.tanda.length?'⚠️ ':'')+'<b>'+esc(x.nama)+'</b> '+esc(x.hp)+' · '+x.porsi+' porsi<br><span class="muted">'+esc(x.waktu)+' · kasir '+esc(x.kasir)+' · daftar '+esc(x.daftar)+'<br>Asal kupon: '+esc(src.join(', ')||'-')+'</span>'+
+        return '<div style="border-top:1px solid #eee;padding:8px 0;font-size:14px">'+(x.tanda.length?'⚠️ ':'')+'<b>'+esc(x.nama)+'</b> '+esc(x.hp)+' · −'+(x.kupon||'')+' kupon'+(x.isi?' ('+esc(x.isi)+')':'')+'<br><span class="muted">'+esc(x.waktu)+' · kasir '+esc(x.kasir)+' · daftar '+esc(x.daftar)+'<br>Asal kupon: '+esc(src.join(', ')||'-')+'</span>'+
           (x.tanda.length?'<div style="color:#8c1d18">'+x.tanda.map(esc).join('<br>')+'</div>':'')+'</div>';}).join('')+(r.total>L.length?'<div class="muted">+'+(r.total-L.length)+' lainnya</div>':''):'<div class="muted">Belum ada porsi gratis.</div>');
   },true);
   call('apiOwnerRingkasan',[PIN],function(r){
     var gb=r.gratisBelum||[];
     $('gb').innerHTML=gb.length?'<div class="warn err"><b>'+gb.length+' struk gratis BELUM dipotong kuponnya:</b><table>'+gb.map(function(x){return '<tr><td>#'+esc(x.no)+'</td><td>'+esc(x.waktu)+'</td><td>'+x.porsi+' porsi</td><td>'+esc(x.kasir)+'</td></tr>';}).join('')+'</table>Minta kasir input di menu Tukar kupon (pakai No HP customer), atau refund di Loyverse.</div>'
       :'<div class="warn good">Semua porsi gratis sudah dipotong kuponnya ✔</div>';
-    $('rk').innerHTML='Struk dikupon: <b>'+r.struk+'</b><br>Kupon masuk: <b>'+r.kuponMasuk+'</b><br>Porsi ditukar: <b>'+r.porsiTukar+'</b><br>Promo ultah: <b>'+r.ultah+'</b><br>Total customer terdaftar: <b>'+r.pelanggan+'</b>';
+    $('rk').innerHTML='Struk dikupon: <b>'+r.struk+'</b><br>Kupon masuk: <b>'+r.kuponMasuk+'</b><br>Kupon ditukar: <b>'+(r.kuponTukar||0)+'</b><br>Promo ultah: <b>'+r.ultah+'</b><br>Total customer terdaftar: <b>'+r.pelanggan+'</b>';
   });
 }
 function oSaldo(){
