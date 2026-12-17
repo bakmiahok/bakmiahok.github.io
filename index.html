@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b55';
+var BUILD='b56';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -144,7 +144,13 @@ function custTampil(r,tab){
     '<button'+c('tukar')+' onclick="custTampil(_CR,\'tukar\')">Tukar</button><button'+c('sk')+' onclick="custTampil(_CR,\'sk\')">S&amp;K</button></div>';
   var mini='<div class="muted" style="margin-top:10px">Kupon kamu: <b>'+r.saldo+'</b></div>';
   h=ultahHtml(r)+h;
+  if(r.tundaHasil&&r.tundaHasil.length){
+    r.tundaHasil.forEach(function(x){ h='<div class="warn'+(x.gagal?'':' good')+'">'+(x.gagal?'⚠️ '+esc(x.gagal):'✅ Kupon dari struk #'+esc(x.no)+' sudah masuk: +'+x.dapat+' kupon 🎉')+'</div>'+h; });
+    r.tundaHasil=null;
+  }
+  if(r.tunda&&r.tunda.length) mini+='<div class="warn">⏳ Struk #'+esc(r.tunda.map(function(x){return x.no;}).join(', #'))+' sudah tercatat. Kupon masuk otomatis begitu data kasir terkirim (biasanya beberapa menit).</div>';
   if(CTAB==='saldo'){
+    if(r.tunda&&r.tunda.length) h+=mini.replace(/^<div class="muted"[^]*?<\/div>/,'');
     h+='<div class="card center"><div>Halo, <b>'+esc(r.nama)+'</b></div><div class="muted">'+esc(r.hp)+'</div>'+
      '<div class="big">'+r.saldo+'</div><div>kupon</div><div class="emoji">'+(r.emoji||'')+'</div>';
     if(r.bisaKlaim) h+='<div class="warn">Punya kupon lama dari WA? <button class="small ok" onclick="custTampil(_CR,\'tambah\')">Pindahkan</button></div>';
@@ -164,7 +170,7 @@ function custTampil(r,tab){
     h+=skHtml().replace('<details>','<details open>');
   }
   $('res').innerHTML=h; if(CTAB==='tambah') cAddStruk();
-  clearTimeout(window._cpoll); window._cpoll=setTimeout(cPoll,(r.minta||r.klaim||r.ultahMinta)?15000:30000);
+  clearTimeout(window._cpoll); window._cpoll=setTimeout(cPoll,(r.minta||r.klaim||r.ultahMinta||(r.tunda&&r.tunda.length))?15000:30000);
 }
 function ultahHtml(r){
   var st='<div class="card center" style="border:3px solid #db2777;background:#fdf2f8"><h2 style="margin-top:0">\uD83C\uDF82 Selamat ulang tahun, '+esc(r.nama)+'!</h2>';
@@ -340,9 +346,10 @@ function cPoll(){
   var was=_CR, pend=was.minta||was.klaim||was.ultahMinta;
   call('apiCek',[$('hp').value],function(r){
     if(!r.ada||$('login').style.display!=='none') return;
+    if(r.tundaHasil&&r.tundaHasil.length){custTampil(r,'saldo');return;}
     if(pend&&!(r.minta||r.klaim||r.ultahMinta)){custTampil(r,'saldo');toast('Permintaan sudah diproses kasir ✔',6000);return;}
     if(r.saldo!==was.saldo&&CTAB!=='tambah'){custTampil(r);toast('Kupon kamu diperbarui: '+r.saldo+' kupon',5000);return;}
-    window._CR=r; clearTimeout(window._cpoll); window._cpoll=setTimeout(cPoll,(r.minta||r.klaim||r.ultahMinta)?15000:30000);
+    window._CR=r; clearTimeout(window._cpoll); window._cpoll=setTimeout(cPoll,(r.minta||r.klaim||r.ultahMinta||(r.tunda&&r.tunda.length))?15000:30000);
   },true);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&window._CR&&$('res')&&$('login')){clearTimeout(window._cpoll);cPoll();}});
@@ -360,7 +367,7 @@ function cKirim(){
   call('apiStrukMandiri',[$('hp').value,list],function(r){
     custTampil(r);
     var x=r.hasil;
-    $('chasil').innerHTML=x.dapat>0?'<div class="warn good">Berhasil! +'+x.dapat+' kupon dari struk #'+esc(x.struk.join(', #'))+' 🎉</div>'
+    $('chasil').innerHTML=x.tunda?'<div class="warn good">Struk #'+esc(x.struk.join(', #'))+' tercatat ✔<br>Data struk dari kasir belum terkirim, kupon akan <b>masuk otomatis</b> dalam beberapa menit. Halaman ini boleh ditutup.</div>':x.dapat>0?'<div class="warn good">Berhasil! +'+x.dapat+' kupon dari struk #'+esc(x.struk.join(', #'))+' 🎉</div>'
       :'<div class="warn">Struk #'+esc(x.struk.join(', #'))+' tercatat ✔<br>Total '+rp(x.total)+' belum cukup untuk 1 kupon (minimal '+rp(x.total+x.kurang)+' per struk).'+(x.ojol?'<br>Untuk pesanan '+esc(x.ojol)+' minimal '+rp(x.rp)+' per kupon (makan di tempat / bungkus '+rp(INFO&&INFO.rpPerKupon||50000)+').':'')+'</div>';
     $('chasil').scrollIntoView({behavior:'smooth'});
   });
