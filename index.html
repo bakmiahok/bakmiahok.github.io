@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b56';
+var BUILD='b57';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -481,10 +481,10 @@ function kasirHome(tab){
   var tabs='<div class="tabs"><button'+c('antri')+' onclick="kasirHome(\'antri\')">Antrian<span id="antriN"></span></button><button'+c('cust')+' onclick="kasirHome(\'cust\')">Customer</button><button'+c('stok')+' onclick="kasirHome(\'stok\')">Stok</button><button'+c('struk')+' onclick="cekStrukForm()">Cek struk</button>'+
     (ME.peran==='OWNER'?'<button'+c('owner')+' onclick="ownerHome()">Owner</button>':'')+'<button class="sec" onclick="logout()">Keluar</button></div>';
   $('app').innerHTML='<h1>Kasir '+esc(INFO.toko)+'</h1><div class="muted">Login: '+esc(ME.nama)+' ('+ME.peran+')</div>'+tabs+
-   (tab==='cust'?'<div class="card"><label>Nomor HP customer</label><div class="row"><input id="khp" type="tel" inputmode="numeric" placeholder="08..." onkeydown="if(event.key===\'Enter\')cari()">'+
-   '</div><button onclick="cari()">Cari</button></div>':'')+(tab==='stok'?'<div id="stokL"><div class="card center muted">Memuat...</div></div>':'')+(tab==='antri'?'<div id="hasil"></div><div id="antri"><div class="card center muted">Memuat...</div></div><div id="ultahHr"></div>':'')+'<div id="kres"></div>';
+   (tab==='cust'?'<div class="card"><label>Cari nama atau nomor HP</label><div class="row"><input id="khp" type="search" autocomplete="off" placeholder="Ketik nama / 08..." oninput="cariSaran()" onkeydown="if(event.key===\'Enter\')cari()">'+
+   '</div><div id="ksaran"></div><button onclick="cari()">Cari</button></div>':'')+(tab==='stok'?'<div id="stokL"><div class="card center muted">Memuat...</div></div>':'')+(tab==='antri'?'<div id="hasil"></div><div id="antri"><div class="card center muted">Memuat...</div></div><div id="ultahHr"></div>':'')+'<div id="kres"></div>';
   ANTRI_KEY=null; kPoll();
-  if(tab==='cust') $('khp').focus();
+  if(tab==='cust'){ $('khp').focus(); call('apiKasirListPel',[PIN],function(r){PEL_L=r.list||[];cariSaran();},true); }
   if(tab==='antri') ultahHr();
   if(tab==='stok') call('apiKasirStok',[PIN],stokTampil);
 }
@@ -517,8 +517,26 @@ function ultahHr(){
           (x.terkirim?'<div class="muted" style="font-size:13px">Terkirim oleh '+esc(x.terkirim)+'</div>':'')+'<a href="https://wa.me/'+esc(x.wa)+'?text='+encodeURIComponent(pesanUltah(x.nama))+'" target="_blank" rel="noopener" onclick="ultahKirim(\''+k+'\',\''+x.wa+'\')"><button class="'+(sd?'sec':'ok')+' small" style="display:block;width:100%">'+(sd?'\u2713 Sudah dikirim (kirim lagi)':'Kirim ucapan WA')+'</button></a></div>';}).join('')+'</div>';
   },true);
 }
+var PEL_L=[];
+function cariSaran(){
+  var el=$('ksaran'); if(!el) return;
+  var q=$('khp').value.trim().toLowerCase(), qd=digits(q);
+  if(!q){el.innerHTML='';return;}
+  var isNo=/^[\d\s+\-]+$/.test(q), L=PEL_L.filter(function(x){
+    if(isNo) return qd.length>=3&&digits(x[1]).indexOf(qd)>=0;
+    return x[0].toLowerCase().split(/\s+/).some(function(w){return w.indexOf(q)===0;})||x[0].toLowerCase().indexOf(q)===0;
+  });
+  L.sort(function(a,b){return a[0].localeCompare(b[0]);});
+  var n=L.length; L=L.slice(0,30);
+  el.innerHTML=n?'<div style="border:1px solid #e8dcc8;border-radius:10px;margin:8px 0;max-height:320px;overflow:auto">'+L.map(function(x){
+    return '<div style="padding:10px 12px;border-bottom:1px solid #f1e8da;cursor:pointer" onclick="$(\'khp\').value=\''+x[1]+'\';$(\'ksaran\').innerHTML=\'\';cari(\''+x[1]+'\')"><b>'+esc(x[0])+'</b> <span class="muted">'+esc(x[1])+'</span></div>';
+  }).join('')+(n>30?'<div class="muted" style="padding:8px 12px">+'+(n-30)+' lainnya, ketik lebih lengkap</div>':'')+'</div>'
+    :(isNo&&qd.length<9?'':'<div class="muted" style="margin:8px 2px">Tidak ada yang cocok</div>');
+}
 function cari(hp){
-  hp=hp||$('khp').value; if(digits(hp).length<9){toast('Nomor HP belum lengkap');return;}
+  hp=hp||$('khp').value;
+  if(digits(hp).length<9){ var q=String(hp).trim().toLowerCase(), m=PEL_L.filter(function(x){return x[0].toLowerCase().split(/\s+/).some(function(w){return w.indexOf(q)===0;});});
+    if(q&&m.length===1){hp=m[0][1];$('khp').value=hp;$('ksaran').innerHTML='';} else {toast(m.length>1?'Pilih nama dari daftar':'Nomor HP belum lengkap');return;} }
   call('apiKasirCari',[PIN,hp],tampilCust);
 }
 function tampilCust(r){
