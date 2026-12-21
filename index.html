@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b57';
+var BUILD='b58';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -120,7 +120,7 @@ function custCek(auto){
     if(!r.ada){
       $('res').innerHTML='<div class="card"><h2>Daftar dulu, gratis</h2><div class="muted">Nomor '+esc(r.hp)+' belum terdaftar.</div>'+
        '<label>Nama</label><input id="nama" autocomplete="name">'+
-       '<label>Tanggal lahir (untuk promo ultah, 1 porsi gratis)</label><input id="lahir" type="date">'+
+       '<label>Tanggal lahir (untuk promo ultah, 1 porsi gratis)</label>'+tglPilih('lahir')+
        '<button class="ok" onclick="custDaftar()">Daftar</button></div>';
     } else { localStorage.setItem('ahok_hp',$('hp').value); custTampil(r,r.minta?'tukar':r.klaim?'tambah':'saldo'); }
   });
@@ -131,8 +131,9 @@ function gantiHp(){
 }
 function custDaftar(){
   var nama=$('nama').value.trim(); if(nama.length<2){toast('Isi nama');return;}
-  if(!$('lahir').value && !confirm('Tanggal lahir kosong, promo ultah tidak bisa dipakai. Lanjut?')) return;
-  call('apiDaftar',[$('hp').value,nama,$('lahir').value],function(r){
+  var lh=tglNilai('lahir'); if(lh===null) return;
+  if(!lh && !confirm('Tanggal lahir kosong, promo ultah tidak bisa dipakai. Lanjut?')) return;
+  call('apiDaftar',[$('hp').value,nama,lh],function(r){
     localStorage.setItem('ahok_hp',$('hp').value); toast('Berhasil terdaftar!'); window._CR=r; onbLama(r);
   });
 }
@@ -185,6 +186,23 @@ function jamTutup(){
   if(buka) return false;
   pilihPop('\u23F0 Kupon hanya bisa ditukar jam <b>'+esc(j.teks)+'</b>.<br>Silakan coba lagi di jam tersebut ya.',[{t:'Oke',c:'ok'}]);
   return true;
+}
+var BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function tglPilih(id){
+  var d='<option value="">Tgl</option>',m='<option value="">Bulan</option>',y='<option value="">Tahun</option>',th=new Date().getFullYear();
+  for(var i=1;i<=31;i++) d+='<option value="'+i+'">'+i+'</option>';
+  for(i=0;i<12;i++) m+='<option value="'+(i+1)+'">'+BLN[i]+'</option>';
+  for(i=th;i>=th-100;i--) y+='<option value="'+i+'">'+i+'</option>';
+  var st=' style="flex:1;min-width:0"';
+  return '<div style="display:flex;gap:8px"><select id="'+id+'_d"'+st+'>'+d+'</select><select id="'+id+'_m"'+st.replace('flex:1','flex:1.6')+'>'+m+'</select><select id="'+id+'_y"'+st.replace('flex:1','flex:1.2')+'>'+y+'</select></div>';
+}
+/* '' kalau kosong semua, 'yyyy-mm-dd' kalau lengkap & valid, null (+toast) kalau setengah/tidak valid */
+function tglNilai(id){
+  var d=+$(id+'_d').value,m=+$(id+'_m').value,y=+$(id+'_y').value;
+  if(!d&&!m&&!y) return '';
+  if(!d||!m||!y){toast('Lengkapi tanggal, bulan, dan tahun lahir');return null;}
+  var t=new Date(y,m-1,d); if(t.getMonth()!==m-1){toast('Tanggal lahir tidak valid');return null;}
+  return y+'-'+('0'+m).slice(-2)+'-'+('0'+d).slice(-2);
 }
 function cUltah(){
   if(jamTutup()) return;
@@ -542,7 +560,7 @@ function cari(hp){
 function tampilCust(r){
   if(!r.ada){
     $('kres').innerHTML='<div class="card"><h2>Belum terdaftar: '+esc(r.hp)+'</h2><label>Nama</label><input id="knama">'+
-      '<label>Tanggal lahir (boleh kosong)</label><input id="klahir" type="date">'+
+      '<label>Tanggal lahir (boleh kosong)</label>'+tglPilih('klahir')+
       '<button class="ok" onclick="kDaftar(\''+esc(r.hp)+'\')">Daftarkan</button></div>';
     return;
   }
@@ -616,7 +634,8 @@ function ultah(){
 }
 function kDaftar(hp){
   var n=$('knama').value.trim(); if(n.length<2){toast('Isi nama');return;}
-  call('apiKasirDaftar',[PIN,hp,n,$('klahir').value],function(r){toast('Terdaftar');tampilCust(r);});
+  var lh=tglNilai('klahir'); if(lh===null) return;
+  call('apiKasirDaftar',[PIN,hp,n,lh],function(r){toast('Terdaftar');tampilCust(r);});
 }
 function cekStrukForm(){
   kasirHome('struk');
