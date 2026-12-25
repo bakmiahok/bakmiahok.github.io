@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b59';
+var BUILD='b60';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -433,7 +433,7 @@ var ANTRI_KEY='',ANTRI_SEEN={};
 function kPoll(){
   clearTimeout(window._kpoll); if(!PIN) return;
   call('apiKasirAntrian',[PIN],function(r){
-    var l=r.list||[],key='k:'+l.map(function(x){return x.id;}).join(','),baru=false;
+    var l=(r.list||[]).slice().sort(function(a,b){return (a.jenis==='KLAIM')-(b.jenis==='KLAIM');}),key='k:'+l.map(function(x){return x.id;}).join(','),baru=false;
     l.forEach(function(x){if(!ANTRI_SEEN[x.id]){ANTRI_SEEN[x.id]=1;baru=true;}});
     if(baru) bunyi();
     if($('antriN')) $('antriN').textContent=l.length?' ('+l.length+')':'';
