@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b58';
+var BUILD='b59';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -536,15 +536,16 @@ function ultahHr(){
   },true);
 }
 var PEL_L=[];
+function noAwal(h){h=digits(h);return h.indexOf('62')===0?'0'+h.slice(2):h;}
 function cariSaran(){
   var el=$('ksaran'); if(!el) return;
   var q=$('khp').value.trim().toLowerCase(), qd=digits(q);
   if(!q){el.innerHTML='';return;}
   var isNo=/^[\d\s+\-]+$/.test(q), L=PEL_L.filter(function(x){
-    if(isNo) return qd.length>=3&&digits(x[1]).indexOf(qd)>=0;
+    if(isNo) return qd.length>=3&&noAwal(x[1]).indexOf(noAwal(qd))===0;
     return x[0].toLowerCase().split(/\s+/).some(function(w){return w.indexOf(q)===0;})||x[0].toLowerCase().indexOf(q)===0;
   });
-  L.sort(function(a,b){return a[0].localeCompare(b[0]);});
+  L.sort(function(a,b){return isNo?noAwal(a[1]).localeCompare(noAwal(b[1])):a[0].localeCompare(b[0]);});
   var n=L.length; L=L.slice(0,30);
   el.innerHTML=n?'<div style="border:1px solid #e8dcc8;border-radius:10px;margin:8px 0;max-height:320px;overflow:auto">'+L.map(function(x){
     return '<div style="padding:10px 12px;border-bottom:1px solid #f1e8da;cursor:pointer" onclick="$(\'khp\').value=\''+x[1]+'\';$(\'ksaran\').innerHTML=\'\';cari(\''+x[1]+'\')"><b>'+esc(x[0])+'</b> <span class="muted">'+esc(x[1])+'</span></div>';
