@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b62';
+var BUILD='b63';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -158,7 +158,7 @@ function custTampil(r,tab){
     if(r.tunda&&r.tunda.length) h+=mini.replace(/^<div class="muted"[^]*?<\/div>/,'');
     h+='<div class="card center"><div>Halo, <b>'+esc(r.nama)+'</b></div><div class="muted">'+esc(r.hp)+'</div>'+
      '<div class="big">'+r.saldo+'</div><div>kupon</div><div class="emoji">'+(r.emoji||'')+'</div>';
-    if(r.bisaKlaim) h+='<div class="warn">Punya kupon lama dari WA? <button class="small ok" onclick="custTampil(_CR,\'tambah\')">Pindahkan</button></div>';
+    if(r.bisaKlaim&&!localStorage.getItem('noLama_'+r.hp)) h+='<div class="warn">Punya kupon lama dari WA? <button class="small ok" onclick="custTampil(_CR,\'tambah\')">Pindahkan</button> <button class="small sec" onclick="tidakLama()">Ngga punya</button></div>';
     if(r.minta) h+='<div class="warn good">Ada permintaan tukar menunggu kasir. <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Lihat</button></div>';
     else if(r.saldo>=minKupon(r)) h+='<div class="warn good">Kupon kamu bisa ditukar menu gratis 🎉 <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Tukar</button></div>';
     else h+='<div class="muted">Kurang '+(r.kuponPerPorsi-r.saldo)+' kupon lagi untuk 1 porsi bakmi gratis</div>';
@@ -224,9 +224,10 @@ function cUltah(){
     {t:'Batal',c:'sec'}]);
 }
 function onbLama(r){
+  window._CR=r;
   if(r.bisaKlaim===false){custTampil(r,'saldo');return;}
   $('res').innerHTML='<div class="card center"><h2>Halo, '+esc(r.nama)+' 👋</h2><div style="font-size:17px;margin:10px 0">Apakah sudah punya <b>kupon lama</b> dari WA Bakmi Ahok?</div>'+
-    '<button class="ok" onclick="onbSudah()">Sudah punya</button><button class="sec" onclick="custTampil(_CR,\'saldo\')">Belum punya</button></div>';
+    '<button class="ok" onclick="onbSudah()">Sudah punya</button><button class="sec" onclick="tidakLama()">Belum punya</button></div>';
 }
 function onbSudah(){
   $('res').innerHTML='<div class="card"><h2>📲 Kupon lama</h2><div class="muted">Berapa jumlah kupon terakhir kamu di chat WA Bakmi Ahok?</div>'+
@@ -596,6 +597,7 @@ function tampilCust(r){
   $('kres').innerHTML=h; addStruk(); preview();
 }
 function isiSaldoLama(){var n=$('sakupon').value,c=$('sacat').value||'Saldo lama WA';if(!(+n>0)){toast('Isi jumlah kupon');return;}if(!confirm('Saldo lama '+n+' kupon untuk '+CUR.nama+'?'))return;call('apiOwnerSaldo',[PIN,CUR.hp,n,'SALDO_AWAL',c],function(r){toast('Saldo lama tersimpan');tampilCust(r);});}
+function tidakLama(){localStorage.setItem('noLama_'+_CR.hp,'1');custTampil(_CR,'saldo');}
 var RW_ALL=false;
 function cRiwayat(L){
   if(!L.length) return '<div class="muted">Belum ada.</div>';
