@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b66';
+var BUILD='b67';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -622,7 +622,7 @@ function riwayat(list){
 }
 function addStruk(){
   var d=document.createElement('div'); d.className='row struk';
-  d.innerHTML='<div><label>No. struk</label><input class="sno" placeholder="#12-34044"></div><div><label>Total (Rp)</label><input class="stot" type="tel" inputmode="numeric" placeholder="146000" oninput="fmtTot(this)"></div>';
+  d.innerHTML='<div><label>No. struk</label><input class="sno" type="tel" inputmode="numeric" placeholder="12-34044" oninput="fmtNo(this)"></div><div><label>Total (Rp)</label><input class="stot" type="tel" inputmode="numeric" placeholder="146000" oninput="fmtTot(this)"></div>';
   $('struks').appendChild(d);
 }
 function fmtTot(el){var v=digits(el.value);el.value=v?Number(v).toLocaleString('id-ID'):'';preview();}
@@ -669,7 +669,7 @@ function kDaftar(hp){
 }
 function cekStrukForm(){
   kasirHome('struk');
-  $('kres').innerHTML='<div class="card"><h2>Cek nomor struk</h2><input id="cno" placeholder="#12-34044"><button onclick="cekStruk()">Cek</button><div id="cres"></div></div>';
+  $('kres').innerHTML='<div class="card"><h2>Cek nomor struk</h2><input id="cno" type="tel" inputmode="numeric" placeholder="12-34044" oninput="fmtNo(this)"><button onclick="cekStruk()">Cek</button><div id="cres"></div></div>';
 }
 function cekStruk(){
   call('apiCekStruk',[PIN,$('cno').value],function(r){
