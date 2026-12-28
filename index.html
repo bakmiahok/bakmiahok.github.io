@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b73';
+var BUILD='b74';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -123,8 +123,8 @@ function custCek(auto){
        '<label>Tanggal lahir</label>'+tglPilih('lahir')+
        '<button class="ok" onclick="custDaftar()">Daftar</button></div>';
     } else { localStorage.setItem('ahok_hp',$('hp').value);
-      var kOnb='onb_'+r.hp; // pertama kali buka web (mis. didaftarkan otomatis dari kasir/Loyverse): tanya kupon lama
-      if(!auto&&r.bisaKlaim&&!r.minta&&!r.klaim&&!localStorage.getItem('noLama_'+r.hp)&&!localStorage.getItem(kOnb)){localStorage.setItem(kOnb,'1');onbLama(r);}
+      // tanya kupon lama sampai dijawab (Belum -> noLama_, Sudah -> klaim tercatat), termasuk yg didaftarkan otomatis dari kasir/Loyverse
+      if(r.bisaKlaim&&!r.minta&&!r.klaim&&!localStorage.getItem('noLama_'+r.hp)) onbLama(r);
       else custTampil(r,r.minta?'tukar':r.klaim?'tambah':'saldo'); }
   });
 }
