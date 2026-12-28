@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b63';
+var BUILD='b64';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -62,7 +62,7 @@ function sibukIsi(){try{
   var b=document.getElementById('busy'); if(b&&b.style.display==='flex') return true;
   return Array.prototype.some.call(document.querySelectorAll('input,textarea,select'),function(i){
     if(!i.offsetParent||i.id==='hp'||i.type==='hidden'||i.type==='checkbox'||i.type==='radio') return false;
-    return i.tagName==='SELECT'||String(i.value||'').trim()!=='';});
+    return String(i.value||'').trim()!=='';});
 }catch(e){return false;}}
 function cekVersi(awal){try{if(!awal&&document.hidden) return;
   fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
