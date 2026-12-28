@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b72';
+var BUILD='b73';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -122,7 +122,10 @@ function custCek(auto){
        '<label>Nama</label><input id="nama" autocomplete="name">'+
        '<label>Tanggal lahir</label>'+tglPilih('lahir')+
        '<button class="ok" onclick="custDaftar()">Daftar</button></div>';
-    } else { localStorage.setItem('ahok_hp',$('hp').value); custTampil(r,r.minta?'tukar':r.klaim?'tambah':'saldo'); }
+    } else { localStorage.setItem('ahok_hp',$('hp').value);
+      var kOnb='onb_'+r.hp; // pertama kali buka web (mis. didaftarkan otomatis dari kasir/Loyverse): tanya kupon lama
+      if(!auto&&r.bisaKlaim&&!r.minta&&!r.klaim&&!localStorage.getItem('noLama_'+r.hp)&&!localStorage.getItem(kOnb)){localStorage.setItem(kOnb,'1');onbLama(r);}
+      else custTampil(r,r.minta?'tukar':r.klaim?'tambah':'saldo'); }
   });
 }
 function gantiHp(){
@@ -158,7 +161,6 @@ function custTampil(r,tab){
     if(r.tunda&&r.tunda.length) h+=mini.replace(/^<div class="muted"[^]*?<\/div>/,'');
     h+='<div class="card center"><div>Halo, <b>'+esc(r.nama)+'</b></div><div class="muted">'+esc(r.hp)+'</div>'+
      '<div class="big">'+r.saldo+'</div><div>kupon</div><div class="emoji">'+(r.emoji||'')+'</div>';
-    if(r.bisaKlaim&&!localStorage.getItem('noLama_'+r.hp)) h+='<div class="warn">Punya kupon lama dari WA? <button class="small ok" onclick="custTampil(_CR,\'tambah\')">Pindahkan</button> <button class="small sec" onclick="tidakLama()">Ngga punya</button></div>';
     if(r.minta) h+='<div class="warn good">Ada permintaan tukar menunggu kasir. <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Lihat</button></div>';
     else if(r.saldo>=minKupon(r)) h+='<div class="warn good">Kupon kamu bisa ditukar menu gratis 🎉 <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Tukar</button></div>';
     else h+='<div class="muted">Kurang '+(r.kuponPerPorsi-r.saldo)+' kupon lagi untuk 1 porsi bakmi gratis</div>';
@@ -247,9 +249,6 @@ function onbKirim(){
 function cKlaimHtml(r){
   if(r.klaim) return '<div class="card center" style="border:3px solid #1e5aa8"><h2>📲 Kupon lama: menunggu kasir</h2><div class="big" style="font-size:30px">'+r.klaim.kupon+' kupon</div>'+
     '<div class="warn">Tunjukkan chat WA terakhir (jumlah kupon) ke kasir untuk dicek. Permintaan ini tidak ada batas waktu, kasir akan update saat sempat.</div></div>';
-  if(r.bisaKlaim&&localStorage.getItem('noLama_'+r.hp)) return '<div class="muted center" style="margin:14px 0">Ternyata punya kupon lama dari WA? <a href="#" onclick="localStorage.removeItem(\'noLama_\'+_CR.hp);custTampil(_CR,\'tambah\');return false">Pindahkan di sini</a></div>';
-  if(r.bisaKlaim) return '<div class="card"><h2>📲 Punya kupon lama dari WA?</h2><div class="muted">Ketik jumlah kupon terakhir di chat WA Bakmi Ahok. Kasir akan cek lalu approve. Hanya bisa sekali.</div>'+
-    '<label>Jumlah kupon lama</label><input id="cklaim" type="number" inputmode="numeric" min="1"><button class="ok" onclick="cKlaim()">Kirim ke kasir</button><button class="sec" onclick="tidakLama()">Ngga punya kupon lama</button></div>';
   return '';
 }
 function cKlaim(){
