@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b71';
+var BUILD='b72';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -120,7 +120,7 @@ function custCek(auto){
     if(!r.ada){
       $('res').innerHTML='<div class="card"><h2>Daftar dulu, gratis</h2><div class="muted">Nomor '+esc(r.hp)+' belum terdaftar.</div>'+
        '<label>Nama</label><input id="nama" autocomplete="name">'+
-       '<label>Tanggal lahir (untuk promo ultah, 1 porsi gratis)</label>'+tglPilih('lahir')+
+       '<label>Tanggal lahir</label>'+tglPilih('lahir')+
        '<button class="ok" onclick="custDaftar()">Daftar</button></div>';
     } else { localStorage.setItem('ahok_hp',$('hp').value); custTampil(r,r.minta?'tukar':r.klaim?'tambah':'saldo'); }
   });
@@ -132,7 +132,7 @@ function gantiHp(){
 function custDaftar(){
   var nama=$('nama').value.trim(); if(nama.length<2){toast('Isi nama');return;}
   var lh=tglNilai('lahir'); if(lh===null) return;
-  if(!lh && !confirm('Tanggal lahir kosong, promo ultah tidak bisa dipakai. Lanjut?')) return;
+  if(!lh && !confirm('Tanggal lahir belum diisi. Lanjut?')) return;
   call('apiDaftar',[$('hp').value,nama,lh],function(r){
     localStorage.setItem('ahok_hp',$('hp').value); toast('Berhasil terdaftar!'); window._CR=r; onbLama(r);
   });
