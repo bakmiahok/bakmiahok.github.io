@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b70';
+var BUILD='b71';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -76,12 +76,9 @@ var SELF=location.origin+location.pathname;
 var DEV=(function(){try{var d=localStorage.getItem('ahok_dev');if(!d){d='D'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('ahok_dev',d);}return d;}catch(e){return '';}})();
 function call(fn,args,cb,quiet,onErr){
   if(!quiet) busy(true);
-  var tok=''; try{tok=localStorage.getItem('ahok_tok')||'';}catch(e){}
-  fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:fn,args:args,dev:DEV,tok:tok})})
+  fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:fn,args:args,dev:DEV})})
     .then(function(r){return r.json();})
-    .then(function(res){if(!quiet)busy(false);
-      if(res&&res.perluLogin&&res.error){try{localStorage.removeItem('ahok_tok');}catch(e){} if(onErr)onErr(); if(window.custCek&&$('hp')) custCek(); return;}
-      if(res&&res.error){if(!quiet)toast(res.error,6000);if(onErr)onErr();}else cb(res);})
+    .then(function(res){if(!quiet)busy(false);if(res&&res.error){if(!quiet)toast(res.error,6000);if(onErr)onErr();}else cb(res);})
     .catch(function(e){if(!quiet){busy(false);toast('Gagal terhubung, cek internet lalu coba lagi.',6000);}if(onErr)onErr();});
 }
 function digits(s){return String(s||'').replace(/[^0-9]/g,'');}
@@ -123,72 +120,23 @@ function custCek(auto){
     if(!r.ada){
       $('res').innerHTML='<div class="card"><h2>Daftar dulu, gratis</h2><div class="muted">Nomor '+esc(r.hp)+' belum terdaftar.</div>'+
        '<label>Nama</label><input id="nama" autocomplete="name">'+
-       '<label>Tanggal lahir</label>'+tglPilih('lahir')+
-       pinIsi('Buat PIN (4 angka)')+
+       '<label>Tanggal lahir (untuk promo ultah, 1 porsi gratis)</label>'+tglPilih('lahir')+
        '<button class="ok" onclick="custDaftar()">Daftar</button></div>';
-    } else if(r.perluLogin){
-      localStorage.setItem('ahok_hp',$('hp').value);
-      if(r.kodeAktif) pinLupa(); else if(r.punyaPin) pinMasukLayar(); else pinBuatLayar();
     } else { localStorage.setItem('ahok_hp',$('hp').value); custTampil(r,r.minta?'tukar':r.klaim?'tambah':'saldo'); }
   });
 }
 function gantiHp(){
-  clearTimeout(window._cpoll); window._CR=null;
-  try{if(localStorage.getItem('ahok_tok')) call('apiKeluar',[$('hp').value],function(){},true); }catch(e){}
-  setTimeout(function(){try{localStorage.removeItem('ahok_tok');}catch(e){}},50);
-  localStorage.removeItem('ahok_hp');
+  clearTimeout(window._cpoll); localStorage.removeItem('ahok_hp');
   $('hp').value=''; $('login').style.display=''; $('hpbar').innerHTML=''; $('res').innerHTML=''; $('hp').focus();
 }
 function custDaftar(){
   var nama=$('nama').value.trim(); if(nama.length<2){toast('Isi nama');return;}
   var lh=tglNilai('lahir'); if(lh===null) return;
-  if(!lh && !confirm('Tanggal lahir belum diisi. Lanjut?')) return;
-  var pin=pinAmbil(); if(!pin) return;
-  call('apiDaftar',[$('hp').value,nama,lh,pin],function(r){
-    if(r.tok) localStorage.setItem('ahok_tok',r.tok);
-    localStorage.setItem('ahok_hp',$('hp').value); toast('Berhasil terdaftar! Ingat PIN kamu ya.',5000); window._CR=r; onbLama(r);
+  if(!lh && !confirm('Tanggal lahir kosong, promo ultah tidak bisa dipakai. Lanjut?')) return;
+  call('apiDaftar',[$('hp').value,nama,lh],function(r){
+    localStorage.setItem('ahok_hp',$('hp').value); toast('Berhasil terdaftar!'); window._CR=r; onbLama(r);
   });
 }
-/* ---- PIN customer ---- */
-function pinIsi(judul){return '<label>'+judul+'</label><input id="pin1" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••" style="letter-spacing:8px;font-size:22px">'+
-  '<label>Ulangi PIN</label><input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••" style="letter-spacing:8px;font-size:22px">'+
-  '<div class="muted" style="font-size:13px">PIN dipakai untuk masuk ke kupon kamu. Jangan kasih tau siapa pun, termasuk kasir.</div>';}
-function pinAmbil(){var a=digits($('pin1').value),b=digits($('pin2').value);
-  if(a.length!==4){toast('PIN harus 4 angka');return null;}
-  if(a!==b){toast('PIN dan ulangi PIN tidak sama');return null;}
-  if(/^(\d)\1{3}$/.test(a)||a==='1234'||a==='4321'){toast('PIN terlalu gampang, pilih angka lain');return null;}
-  return a;}
-function pinMasuk(tok){localStorage.setItem('ahok_tok',tok); custCek();}
-function pinStopPoll(){clearTimeout(window._cpoll); window._CR=null;}
-function pinMasukLayar(){
-  pinStopPoll();
-  $('res').innerHTML='<div class="card"><h2>Masukkan PIN</h2><div class="muted">PIN 4 angka yang kamu buat waktu daftar.</div>'+
-   '<input id="pinm" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••" style="letter-spacing:8px;font-size:22px;text-align:center">'+
-   '<button class="ok" onclick="pinCoba()">Masuk</button>'+
-   '<div class="center" style="margin-top:12px"><a href="#" onclick="pinLupa();return false">Lupa PIN?</a></div></div>';
-  setTimeout(function(){var e=$('pinm');if(e)e.focus();},100);
-}
-function pinCoba(){var p=digits($('pinm').value); if(p.length!==4){toast('PIN 4 angka');return;}
-  call('apiMasukPin',[$('hp').value,p],function(r){pinMasuk(r.tok);});}
-function pinBuatLayar(){
-  pinStopPoll();
-  $('res').innerHTML='<div class="card"><h2>Buat PIN dulu</h2><div class="muted">Sekarang kupon dilindungi PIN supaya aman. Buat PIN 4 angka, cukup sekali.</div>'+
-   pinIsi('PIN baru (4 angka)')+'<button class="ok" onclick="pinBuat()">Simpan PIN</button>'+
-   '<div class="muted center" style="margin-top:12px;font-size:13px">Kalau ada pesan "sudah punya PIN" padahal belum pernah buat, WA kami ya.</div></div>';
-}
-function pinBuat(){var p=pinAmbil(); if(!p) return; call('apiBuatPin',[$('hp').value,p],function(r){toast('PIN tersimpan ✔',4000);pinMasuk(r.tok);});}
-function pinLupa(){
-  pinStopPoll();
-  var hp=$('hp').value, msg='Halo Bakmi Ahok, saya lupa PIN kupon.\n\nNo HP terdaftar : '+hp;
-  $('res').innerHTML='<div class="card"><h2>Lupa PIN</h2>'+
-   '<div class="muted" style="line-height:1.6">1) Kirim WA ke kami <b>dari nomor '+esc(hp)+'</b>.<br>2) Kasir kirim balik <b>kode 6 angka</b> (berlaku 30 menit).<br>3) Isi kodenya di bawah dan buat PIN baru.</div>'+
-   '<a class="btn" style="display:block;text-align:center;background:#25D366;color:#fff;padding:12px;border-radius:10px;margin:12px 0;text-decoration:none;font-weight:bold" href="https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">Kirim WA ke Bakmi Ahok</a>'+
-   '<label>Kode dari kasir</label><input id="pkode" type="tel" inputmode="numeric" maxlength="6" placeholder="6 angka" style="letter-spacing:4px;font-size:20px">'+
-   pinIsi('PIN baru (4 angka)')+'<button class="ok" onclick="pinReset()">Simpan PIN baru</button>'+
-   '<div class="center" style="margin-top:12px"><a href="#" onclick="pinMasukLayar();return false">Kembali</a></div></div>';
-}
-function pinReset(){var k=digits($('pkode').value); if(k.length!==6){toast('Kode 6 angka');return;} var p=pinAmbil(); if(!p) return;
-  call('apiResetPin',[$('hp').value,k,p],function(r){toast('PIN baru tersimpan ✔',4000);pinMasuk(r.tok);});}
 var CTAB='saldo';
 function custTampil(r,tab){
   if(tab&&tab!==CTAB) window._NEW=null;
@@ -431,7 +379,6 @@ function cPoll(){
   var was=_CR, pend=was.minta||was.klaim||was.ultahMinta;
   call('apiCek',[$('hp').value],function(r){
     if(!r.ada||$('login').style.display!=='none') return;
-    if(r.perluLogin){try{localStorage.removeItem('ahok_tok');}catch(e){} custCek(); return;}
     if(r.tundaHasil&&r.tundaHasil.length){custTampil(r,'saldo');return;}
     if(pend&&!(r.minta||r.klaim||r.ultahMinta)){custTampil(r,'saldo');toast('Permintaan sudah diproses kasir ✔',6000);return;}
     if(r.saldo!==was.saldo&&CTAB!=='tambah'){custTampil(r);toast('Kupon kamu diperbarui: '+r.saldo+' kupon',5000);return;}
@@ -640,7 +587,6 @@ function tampilCust(r){
    '<div class="emoji">'+(r.emoji||'-')+'</div>';
   if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus '+esc(r.hangusTgl)+'</div>';
   if(r.ultah&&r.ultah.bisa) h+='<div class="warn good">🎂 Hari ini ulang tahun! Bisa promo 1 porsi gratis. <button class="small ok" onclick="ultah()">Pakai promo ultah</button></div>';
-  h+='<div class="muted" style="margin-top:8px">PIN customer: <b>'+(r.punyaPin?'sudah dibuat':'belum dibuat')+'</b> <button class="small sec" onclick="resetPinCust()">Lupa PIN / Reset</button></div><div id="kodePin"></div>';
   h+='</div><button class="sec" onclick="var m=$(\'manual\');m.style.display=m.style.display?\'\':\'none\';">✏️ Input manual (cadangan, customer tanpa HP)</button><div id="manual" style="display:none">'; if(!r.adaSaldoAwal) h+='<div class="card"><h2>Saldo kupon lama (dari WA)</h2><div class="muted">Isi sekali saja, sesuai chat WA terakhir customer.</div><div class="row"><input id="sakupon" type="number" placeholder="Jumlah"><input id="sacat" placeholder="Catatan, mis. WA 10/12"></div><button class="sec" onclick="isiSaldoLama()">Simpan saldo lama</button></div>';
   h+='<div class="card"><h2>🎁 Tukar kupon (menu gratis)</h2><div class="muted">1) Cek saldo cukup (bakmi biasa '+r.kuponPerPorsi+' kupon, menu lain sesuai katalog). 2) Di Loyverse pasang diskon <b>Loyalty Program</b> di item yang ditukar, lalu bayar. 3) Ketik nomor struknya di sini. Kupon dipotong sesuai diskon di struk, dan kupon dari struk itu ikut masuk.</div>'+
    '<label>No. struk Loyverse</label><input id="tno" type="tel" inputmode="numeric" placeholder="12-34281" oninput="fmtNo(this)">'+
@@ -653,15 +599,6 @@ function tampilCust(r){
   $('kres').innerHTML=h; addStruk(); preview();
 }
 function isiSaldoLama(){var n=$('sakupon').value,c=$('sacat').value||'Saldo lama WA';if(!(+n>0)){toast('Isi jumlah kupon');return;}if(!confirm('Saldo lama '+n+' kupon untuk '+CUR.nama+'?'))return;call('apiOwnerSaldo',[PIN,CUR.hp,n,'SALDO_AWAL',c],function(r){toast('Saldo lama tersimpan');tampilCust(r);});}
-function resetPinCust(){
-  pilihPop('Customer minta reset PIN?<br><span class="muted">Pastikan chat WA-nya <b>dari nomor '+esc(CUR.hp)+'</b>. Kalau beda nomor, JANGAN.</span>',[
-    {t:'Ya, WA dari nomor ini',c:'ok',f:function(){call('apiKasirResetPin',[PIN,CUR.hp],function(r){
-      var msg='Kode reset PIN kupon Bakmi Ahok : '+r.kode+'\n\nBerlaku sampai jam '+r.sampai+'. Jangan kasih tau siapa pun ya.';
-      $('kodePin').innerHTML='<div class="warn good" style="margin-top:8px">Kode: <b style="font-size:24px;letter-spacing:3px">'+esc(r.kode)+'</b> (berlaku s/d '+esc(r.sampai)+')<br>'+
-        '<a href="https://wa.me/'+esc(r.wa)+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">Kirim kode ke WA '+esc(r.hp)+'</a></div>';
-    });}},
-    {t:'Batal',c:'sec',f:function(){}}]);
-}
 function tidakLama(){localStorage.setItem('noLama_'+_CR.hp,'1');custTampil(_CR,'saldo');}
 var RW_ALL=false;
 function cRiwayat(L){
