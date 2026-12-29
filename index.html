@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b74';
+var BUILD='b75';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -472,8 +472,14 @@ function kPoll(){
   },true,function(){clearTimeout(window._kpoll);window._kpoll=setTimeout(kPoll,15000);});
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&PIN){ANTRI_KEY=null;kPoll();}});
-function bunyi(){try{var a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.value=.2;o.start();setTimeout(function(){o.stop();a.close();},400);}catch(e){}
-  if(navigator.vibrate)navigator.vibrate(300);}
+var AUD=null;
+function audOk(){return AUD&&AUD.state==='running';}
+function audBuka(){try{if(!AUD)AUD=new (window.AudioContext||window.webkitAudioContext)(); if(AUD.state!=='running')AUD.resume(); var b=AUD.createBuffer(1,1,22050),s=AUD.createBufferSource();s.buffer=b;s.connect(AUD.destination);s.start(0);}catch(e){} setTimeout(audTanda,300);}
+function audTanda(){var e=$('audInfo'); if(e) e.style.display=audOk()?'none':'';}
+document.addEventListener('pointerdown',function(){if(!audOk())audBuka();},true);
+function bunyi(){try{if(!AUD)audBuka(); if(AUD.state!=='running')AUD.resume();
+  [0,.35,.7].forEach(function(t){var o=AUD.createOscillator(),g=AUD.createGain();o.type='square';o.frequency.value=t===.35?1100:880;o.connect(g);g.connect(AUD.destination);g.gain.setValueAtTime(.5,AUD.currentTime+t);g.gain.setValueAtTime(0,AUD.currentTime+t+.25);o.start(AUD.currentTime+t);o.stop(AUD.currentTime+t+.26);});
+}catch(e){} try{if(navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){} audTanda();}
 function kApprove(id,pilihNo){
   var no=pilihNo||$('an_'+id).value.trim();
   call('apiKasirApprove',[PIN,id,no],function(r){
@@ -515,10 +521,10 @@ function kasirHome(tab){
     (ME.peran==='OWNER'?'<button'+c('owner')+' onclick="ownerHome()">Owner</button>':'')+'<button class="sec" onclick="logout()">Keluar</button></div>';
   $('app').innerHTML='<h1>Kasir '+esc(INFO.toko)+'</h1><div class="muted">Login: '+esc(ME.nama)+' ('+ME.peran+')</div>'+tabs+
    (tab==='cust'?'<div class="card"><label>Cari nama atau nomor HP</label><div class="row"><input id="khp" type="search" autocomplete="off" placeholder="Ketik nama / 08..." oninput="cariSaran()" onkeydown="if(event.key===\'Enter\')cari()">'+
-   '</div><div id="ksaran"></div><button onclick="cari()">Cari</button></div>':'')+(tab==='stok'?'<div id="stokL"><div class="card center muted">Memuat...</div></div>':'')+(tab==='antri'?'<div id="hasil"></div><div id="antri"><div class="card center muted">Memuat...</div></div><div id="ultahHr"></div>':'')+'<div id="kres"></div>';
+   '</div><div id="ksaran"></div><button onclick="cari()">Cari</button></div>':'')+(tab==='stok'?'<div id="stokL"><div class="card center muted">Memuat...</div></div>':'')+(tab==='antri'?'<div id="audInfo" class="warn" style="display:none;text-align:center" onclick="audBuka()">🔇 Suara antrian belum aktif. <b>Ketuk di sini</b> sekali.</div><div id="hasil"></div><div id="antri"><div class="card center muted">Memuat...</div></div><div id="ultahHr"></div>':'')+'<div id="kres"></div>';
   ANTRI_KEY=null; kPoll();
   if(tab==='cust'){ $('khp').focus(); call('apiKasirListPel',[PIN],function(r){PEL_L=r.list||[];cariSaran();},true); }
-  if(tab==='antri') ultahHr();
+  if(tab==='antri'){ ultahHr(); setTimeout(audTanda,600); }
   if(tab==='stok') call('apiKasirStok',[PIN],stokTampil);
 }
 function stokTampil(r){
