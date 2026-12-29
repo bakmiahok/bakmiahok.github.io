@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b78';
+var BUILD='b79';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -78,7 +78,7 @@ function call(fn,args,cb,quiet,onErr){
   if(!quiet) busy(true);
   fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:fn,args:args,dev:DEV})})
     .then(function(r){return r.json();})
-    .then(function(res){if(!quiet)busy(false);if(res&&res.error){if(!quiet)toast(res.error,6000);if(onErr)onErr();}else cb(res);})
+    .then(function(res){if(!quiet)busy(false);if(res&&res.error){if(!quiet)toast(res.error,6000);if(onErr)onErr(res.error);}else cb(res);})
     .catch(function(e){if(!quiet){busy(false);toast('Gagal terhubung, cek internet lalu coba lagi.',6000);}if(onErr)onErr();});
 }
 function digits(s){return String(s||'').replace(/[^0-9]/g,'');}
@@ -138,7 +138,7 @@ function custDaftar(){
   if(!lh && !confirm('Tanggal lahir belum diisi. Lanjut?')) return;
   call('apiDaftar',[$('hp').value,nama,lh],function(r){
     localStorage.setItem('ahok_hp',$('hp').value); toast('Berhasil terdaftar!'); window._CR=r; onbLama(r);
-  });
+  },false,function(e){ if(/sudah terdaftar/i.test(e||'')){ localStorage.setItem('ahok_hp',$('hp').value); custCek(); } }); // kasir baru saja memasukkan nomor yg sama di Loyverse -> langsung masuk
 }
 var CTAB='saldo';
 function custTampil(r,tab){
