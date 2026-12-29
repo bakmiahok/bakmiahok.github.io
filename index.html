@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b76';
+var BUILD='b77';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -442,14 +442,14 @@ function doLogin(){
   var p=$('pin').value.trim(); if(!p) return;
   call('apiLogin',[p],function(r){PIN=p;ME=r;sessionStorage.setItem('ahok_pin',p);kasirHome();});
 }
-function logout(){sessionStorage.removeItem('ahok_pin');PIN='';ME=null;clearTimeout(window._kpoll);alarmStop();try{if(WLOCK)WLOCK.release();}catch(e){}kasirLogin();}
+function logout(){sessionStorage.removeItem('ahok_pin');PIN='';ME=null;clearTimeout(window._kpoll);kasirLogin();}
 var ANTRI_KEY='',ANTRI_SEEN={};
 function kPoll(){
   clearTimeout(window._kpoll); if(!PIN) return;
   call('apiKasirAntrian',[PIN],function(r){
     var l=(r.list||[]).slice().sort(function(a,b){return (a.jenis==='KLAIM')-(b.jenis==='KLAIM');}),key='k:'+l.map(function(x){return x.id;}).join(','),baru=false;
     l.forEach(function(x){if(!ANTRI_SEEN[x.id]){ANTRI_SEEN[x.id]=1;baru=true;}});
-    if(baru) alarmMulai(); if(!l.length) alarmStop();
+    if(baru) bunyi();
     if($('antriN')) $('antriN').textContent=l.length?' ('+l.length+')':'';
     if(key!==ANTRI_KEY&&$('antri')){ANTRI_KEY=key;$('antri').innerHTML=l.length?'':'<div class="card center muted">Belum ada permintaan dari customer.<br>Halaman ini otomatis cek tiap 15 detik.</div>';$('antri').innerHTML+=l.map(function(x,i){
       if(x.jenis==='ULTAH') return '<div class="card" id="uc_'+x.id+'" style="border:3px solid #db2777;background:#fdf2f8"><div style="display:inline-block;background:#db2777;color:#fff;border-radius:8px;padding:3px 10px;font-weight:bold;font-size:14px">#'+(i+1)+' \u2022 BAKMI ULTAH</div><h2 style="margin:6px 0">\uD83C\uDF82 '+esc(x.nama)+'</h2>'+
@@ -471,15 +471,7 @@ function kPoll(){
     window._kpoll=setTimeout(kPoll,15000);
   },true,function(){clearTimeout(window._kpoll);window._kpoll=setTimeout(kPoll,15000);});
 }
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&PIN){ANTRI_KEY=null;kPoll();layarNyala();}});
-// ada permintaan baru: bunyi tiap 5 detik sampai kasir menyentuh layar (Harry 29 Des)
-var ALARM=null;
-function alarmMulai(){bunyi(); if(ALARM) return; ALARM=setInterval(function(){if(!PIN){alarmStop();return;} bunyi();},5000);}
-function alarmStop(){if(ALARM){clearInterval(ALARM);ALARM=null;}}
-document.addEventListener('pointerdown',function(){alarmStop();},true);
-// layar tablet kasir jangan mati selama halaman kasir terbuka
-var WLOCK=null;
-function layarNyala(){try{if(!PIN||!navigator.wakeLock||(WLOCK&&!WLOCK.released)) return; navigator.wakeLock.request('screen').then(function(w){WLOCK=w;}).catch(function(){});}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&PIN){ANTRI_KEY=null;kPoll();}});
 var AUD=null;
 function audOk(){return AUD&&AUD.state==='running';}
 function audBuka(){try{if(!AUD)AUD=new (window.AudioContext||window.webkitAudioContext)(); if(AUD.state!=='running')AUD.resume(); var b=AUD.createBuffer(1,1,22050),s=AUD.createBufferSource();s.buffer=b;s.connect(AUD.destination);s.start(0);}catch(e){} setTimeout(audTanda,300);}
@@ -524,7 +516,7 @@ function hasilTukar(r){
   $('hasil').scrollIntoView({behavior:'smooth'});
 }
 function kasirHome(tab){
-  tab=tab||'antri'; function c(t){return t===tab?'':' class="sec"';} layarNyala();
+  tab=tab||'antri'; function c(t){return t===tab?'':' class="sec"';}
   var tabs='<div class="tabs"><button'+c('antri')+' onclick="kasirHome(\'antri\')">Antrian<span id="antriN"></span></button><button'+c('cust')+' onclick="kasirHome(\'cust\')">Customer</button><button'+c('stok')+' onclick="kasirHome(\'stok\')">Stok</button><button'+c('struk')+' onclick="cekStrukForm()">Cek struk</button>'+
     (ME.peran==='OWNER'?'<button'+c('owner')+' onclick="ownerHome()">Owner</button>':'')+'<button class="sec" onclick="logout()">Keluar</button></div>';
   $('app').innerHTML='<h1>Kasir '+esc(INFO.toko)+'</h1><div class="muted">Login: '+esc(ME.nama)+' ('+ME.peran+')</div>'+tabs+
