@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b81';
+var BUILD='b82';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -491,7 +491,7 @@ function kApprove(id,pilihNo){
     if(r.pilih){
       var kr=r.pilih.some(function(c){return c.kurang;});
       $('pl_'+id).innerHTML='<div class="muted" style="margin-top:8px">'+(kr?'<b>Belum ada struk dengan diskon Loyalty pas Rp'+Number(r.rp||0).toLocaleString('id-ID')+'.</b> Struk di bawah diskonnya lebih kecil (porsi diberikan sebagian). Kalau benar punya customer ini, pilih struknya, kupon tetap dipotong sesuai permintaan:':'<b>Ada '+r.pilih.length+' struk cocok.</b> Pilih struk milik customer ini:')+'</div>'+
-        r.pilih.map(function(c){return '<button class="ok" style="display:block;width:100%;margin-top:6px;line-height:1.35" onclick="kApprove(\''+id+'\',\''+c.no+'\')"><b>✔ Pilih &amp; Approve struk ini</b><br>#'+esc(c.no)+' • jam '+esc(c.jam)+' • Rp'+Number(c.total).toLocaleString('id-ID')+(c.loy?' • diskon Rp'+Number(c.loy).toLocaleString('id-ID'):'')+'</button>';}).join('')+'<button class="sec" style="display:block;width:100%;margin-top:6px" onclick="kTolak(\''+id+'\')">Tolak</button>';
+        r.pilih.map(function(c){return '<button class="ok" style="display:block;width:100%;margin-top:6px;line-height:1.35" onclick="kApprove(\''+id+'\',\''+c.no+'\')"><b>✔ Pilih &amp; Approve struk ini</b><br>#'+esc(c.no)+' • jam '+esc(c.jam)+' • Rp'+Number(c.total).toLocaleString('id-ID')+(c.loy?' • diskon Rp'+Number(c.loy).toLocaleString('id-ID'):'')+'</button>';}).join('')+'<button class="sec" style="display:block;width:100%;margin-top:6px" onclick="kApprove(\''+id+'\')">🔄 Struknya tidak ada di sini? Cari lagi</button><button class="sec" style="display:block;width:100%;margin-top:6px" onclick="kTolak(\''+id+'\')">Tolak</button>';
       var rw=$('pl_'+id).nextElementSibling; if(rw) rw.style.display='none';
       return;
     }
