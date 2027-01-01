@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b82';
+var BUILD='b83';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -143,7 +143,9 @@ function custDaftar(){
 var CTAB='saldo';
 function custTampil(r,tab){
   if(tab&&tab!==CTAB) window._NEW=null;
+  if(!r.katalog&&window._CR&&_CR.katalog) r.katalog=_CR.katalog;
   if(tab) CTAB=tab; window._CR=r;
+  if(!r.katalog&&r.ada!==false&&$('hp')) call('apiCek',[$('hp').value],function(x){if(x.katalog&&window._CR===r){r.katalog=x.katalog;if(CTAB==='tukar')custTampil(r);}},true);
   function c(t){return t===CTAB?'':' class="sec"';}
   var h='<div class="tabs"><button'+c('saldo')+' onclick="custTampil(_CR,\'saldo\')">Kupon saya</button><button'+c('tambah')+' onclick="custTampil(_CR,\'tambah\')">Tambah</button>'+
     '<button'+c('tukar')+' onclick="custTampil(_CR,\'tukar\')">Tukar</button><button'+c('sk')+' onclick="custTampil(_CR,\'sk\')">S&amp;K</button></div>';
