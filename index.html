@@ -54,7 +54,7 @@ function rp(n){return 'Rp' + Number(n||0).toLocaleString('id-ID');}
 function toast(m,ms){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},ms||4000);}
 function busy(b){$('busy').style.display=b?'flex':'none';}
 var API='https://script.google.com/macros/s/AKfycbxqiueKt9JAb5if1g7_gAaKXxiP4HFpEU7A_9Q5xGPe64gykkKR4JzGbTeXR_6_Dc5LDA/exec';
-var BUILD='b84';
+var BUILD='b85';
 /* Auto-update: cek versi baru saat buka, tiap 1 menit, dan saat kembali ke halaman. Tidak reload saat customer sedang mengisi/popup. */
 function sibukIsi(){try{
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
@@ -166,7 +166,8 @@ function custTampil(r,tab){
     if(r.minta) h+='<div class="warn good">Ada permintaan tukar menunggu kasir. <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Lihat</button></div>';
     else if(r.saldo>=minKupon(r)) h+='<div class="warn good">Kupon kamu bisa ditukar menu gratis 🎉 <button class="small ok" onclick="custTampil(_CR,\'tukar\')">Tukar</button></div>';
     else h+='<div class="muted">Kurang '+(r.kuponPerPorsi-r.saldo)+' kupon lagi untuk 1 porsi bakmi gratis</div>';
-    if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus tanggal '+esc(r.hangusTgl)+'</div>';
+    if(r.hangusSegera>0) h+='<div class="warn">'+r.hangusSegera+' kupon hangus tanggal '+esc(r.hangusTgl)+'. Belanja lagi sebelum tanggal itu, semua kupon diperpanjang 1 tahun.</div>';
+    else if(r.berlakuSampai) h+='<div class="muted">Kupon berlaku sampai '+esc(r.berlakuSampai)+'. Tiap belanja, semua kupon diperpanjang 1 tahun.</div>';
     h+='</div>';
     if(r.perluLahir) h+='<div class="card"><h2>🎂 Isi tanggal lahir</h2><div class="muted">Biar dapat <b>1 porsi bakmi gratis</b> pas ulang tahun. Cuma bisa diisi sekali ya.</div>'+tglPilih('ilahir')+'<button class="ok" onclick="cIsiLahir()">Simpan tanggal lahir</button></div>';
     if(r.riwayatCust) h+='<div class="card"><h2>📜 Riwayat kupon</h2>'+cRiwayat(r.riwayatCust)+'</div>';
@@ -418,7 +419,7 @@ function skHtml(){
    '<li>Tukar kupon lewat GrabFood: pencet Tukar di web Bakmi Ahok, pesan lewat GrabFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    '<li>Tukar kupon lewat GoFood: pencet Tukar di web Bakmi Ahok, pesan lewat GoFood dan tulis catatan "TUKAR KUPON" di menu yang dipesan, lalu WA Bakmi Ahok (0819-870-138) dan sebutkan atas nama siapa. Kupon dipotong setelah kasir menambahkan porsi gratis di pesanan.</li>'+
    (INFO.jamTukar?'<li>Tukar kupon & klaim bakmi ultah hanya bisa jam '+esc(INFO.jamTukar.teks)+'.</li>':'')+
-   '<li>Kupon berlaku 1 tahun sejak didapat.</li>'+
+   '<li>Kupon berlaku 1 tahun sejak pembelian terakhir. Setiap belanja yang dapat kupon, semua kupon kamu diperpanjang 1 tahun lagi. Kupon lama dari WA dihitung sejak dipindahkan ke web.</li>'+
    '<li>Promo ulang tahun: 1 porsi gratis, khusus di hari ulang tahun (sesuai tanggal lahir yang didaftarkan), tanpa minimum belanja, 1 kali setahun. Pencet "Klaim bakmi ultah" di web saat di kasir.</li>'+
    '<li>Kecurangan (memakai struk orang lain, menebak nomor struk, dll.) akan membuat kupon dibatalkan.</li>'+
    '<li>'+esc(INFO.toko)+' berhak mengubah syarat & ketentuan sewaktu-waktu.</li></ol></details></div>';
